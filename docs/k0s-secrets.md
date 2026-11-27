@@ -5,6 +5,9 @@
 ## 1Password
 
 - Vault: `Homelab`
-- Item: `K0s Cluster login`
-- Shared credentials use the item's `username` and `password` fields.
+- Item: `K0s Creds`
+- Shared credentials use the item's `common-username` and `common-password` fields.
 - Component-specific credentials use named custom fields mapped in the component code.
+- Before running an installer, open and unlock the 1Password desktop app.
+- Enable **Integrate with 1Password CLI** in **Settings > Developer**.
+- Keep 1Password in the menu bar; restart the app after changing these settings.
