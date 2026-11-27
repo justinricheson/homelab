@@ -8,10 +8,10 @@ data:
   go2rtc.yaml: |
     streams:
       doorbell_main:
-        - http://{{ .Values.config.cams.doorbell.ip }}/flv?port=1935&app=bcs&stream=channel0_main.bcs&user=stream&password={{ .Values.config.cams.doorbell.pw }}
+        - http://{{ .Values.config.cams.doorbell.ip }}/flv?port=1935&app=bcs&stream=channel0_main.bcs&user=stream&password=${CAMERA_PASSWORD}
       doorbell_sub:
-        - http://{{ .Values.config.cams.doorbell.ip }}/flv?port=1935&app=bcs&stream=channel0_ext.bcs&user=stream&password={{ .Values.config.cams.doorbell.pw }}
+        - http://{{ .Values.config.cams.doorbell.ip }}/flv?port=1935&app=bcs&stream=channel0_ext.bcs&user=stream&password=${CAMERA_PASSWORD}
       garage_main:
-        - rtsp://stream:{{ .Values.config.cams.garage.pw }}@{{ .Values.config.cams.garage.ip }}:554/cam/realmonitor?channel=1&subtype=0
+        - rtsp://stream:${CAMERA_PASSWORD}@{{ .Values.config.cams.garage.ip }}:554/cam/realmonitor?channel=1&subtype=0
       garage_sub:
-        - rtsp://stream:{{ .Values.config.cams.garage.pw }}@{{ .Values.config.cams.garage.ip }}:554/cam/realmonitor?channel=1&subtype=2
+        - rtsp://stream:${CAMERA_PASSWORD}@{{ .Values.config.cams.garage.ip }}:554/cam/realmonitor?channel=1&subtype=2

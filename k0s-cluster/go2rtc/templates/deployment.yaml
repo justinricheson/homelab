@@ -26,13 +26,22 @@ spec:
       containers:
       - name: {{ .Values.app.name }}
         image: {{ .Values.deployment.image.repository }}:{{ .Values.deployment.image.tag }}
+        env:
+        - name: CREDENTIALS_DIRECTORY
+          value: /run/credentials
         ports:
         - containerPort: 1984
         volumeMounts:
           - name: config
             mountPath: /config
             readOnly: true
+          - name: credentials
+            mountPath: /run/credentials
+            readOnly: true
       volumes:
         - name: config
           configMap:
             name: {{ .Values.app.name }}
+        - name: credentials
+          secret:
+            secretName: go2rtc-camera-credentials

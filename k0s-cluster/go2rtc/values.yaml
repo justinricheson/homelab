@@ -16,11 +16,5 @@ config:
   cams:
     doorbell:
       ip: 10.10.0.100
-      pw: "put the result in secrets.yaml"
     garage:
       ip: 10.20.0.100
-      pw: "put the result in secrets.yaml"
-
-secret:
-  # Generate with: htpasswd -nbB admin "$ADMIN_PASSWORD"
-  hashedUsers: "put the result in secrets.yaml"

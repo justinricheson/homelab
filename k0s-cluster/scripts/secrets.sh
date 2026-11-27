@@ -65,7 +65,7 @@ k0s_apply_op_file_secret() {
 # an argv, environment variable, temporary file, or Helm release.
 k0s_apply_basic_auth_secret() {
   local namespace="$1" name="$2" username_field="$3" password_field="$4"
-  local username username_ref password_ref
+  local username username_ref password_ref existing_users
   username_ref="$(k0s_secret_ref "$username_field")"
   password_ref="$(k0s_secret_ref "$password_field")"
   username="$(op read "$username_ref")"
@@ -75,12 +75,15 @@ k0s_apply_basic_auth_secret() {
   fi
   k0s_ensure_namespace "$namespace"
 
-  if kubectl get secret "$name" --namespace "$namespace" >/dev/null 2>&1 \
-    && op read "$password_ref" | tr -d '\r\n' \
-      | htpasswd -vi <(kubectl get secret "$name" --namespace "$namespace" \
-          -o jsonpath='{.data.users}' | openssl base64 -d -A) "$username" >/dev/null 2>&1; then
-    echo "Secret $namespace/$name is already current"
-    return 0
+  if kubectl get secret "$name" --namespace "$namespace" >/dev/null 2>&1; then
+    if existing_users="$(kubectl get secret "$name" --namespace "$namespace" \
+      -o jsonpath='{.data.users}' | openssl base64 -d -A 2>/dev/null)"; then
+      if op read "$password_ref" | tr -d '\r\n' \
+        | htpasswd -vi <(printf '%s\n' "$existing_users") "$username" >/dev/null 2>&1; then
+        echo "Secret $namespace/$name is already current"
+        return 0
+      fi
+    fi
   fi
 
   op read "$password_ref" \
