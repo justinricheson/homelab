@@ -19,7 +19,7 @@ spec:
       shareProcessNamespace: true
       initContainers:
       - name: prepare-password-file
-        image: {{ .Values.deployment.utilityImage.repository }}:{{ .Values.deployment.utilityImage.tag }}
+        image: {{ .Values.deployment.image.repository }}:{{ .Values.deployment.image.tag }}
         securityContext:
           runAsUser: 0
           runAsGroup: 0
@@ -27,7 +27,12 @@ spec:
         command:
         - /bin/sh
         - -c
-        - cp /source/passwordfile /dest/passwordfile && chown 1883:1883 /dest/passwordfile && chmod 0600 /dest/passwordfile
+        - |
+          set -eu
+          cp /source/passwordfile /dest/passwordfile
+          mosquitto_passwd -U /dest/passwordfile
+          chown 1883:1883 /dest/passwordfile
+          chmod 0600 /dest/passwordfile
         volumeMounts:
         - name: passwd-source
           mountPath: /source
@@ -108,5 +113,5 @@ spec:
         emptyDir: {}
       - name: passwd-source
         secret:
-          secretName: {{ .Values.app.name }}-passwd
+          secretName: mosquitto-auth
           defaultMode: 0400
