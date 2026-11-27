@@ -30,6 +30,41 @@
   - `sudo k0s kubeconfig admin`
   - Change the ip address in this file to <controller>.local (in case ip changes)
 
+- Setup secret encryption (controller only)
+  - Store a random 32-character ASCII key as plaintext in the 1Password `kubernetes-encryption-key` field.
+    - `openssl rand -hex 16 | pbcopy`
+  - Copy the key from 1Password and base64-encode it:
+    - `pbpaste | base64 | pbcopy`
+  - Create and edit the encryption configuration:
+    - `sudo install -d -m 0755 /etc/k0s`
+    - `sudo install -m 0600 /dev/null /etc/k0s/encryption-provider.yaml`
+    - `sudo nano /etc/k0s/encryption-provider.yaml`
+    - Enter this configuration, replacing `<base64-encoded-key>` with the encoded key:
+      ```yaml
+      apiVersion: apiserver.config.k8s.io/v1
+      kind: EncryptionConfiguration
+      resources:
+      - resources:
+        - secrets
+        providers:
+        - secretbox:
+            keys:
+            - name: homelab-key-1
+              secret: <base64-encoded-key>
+        - identity: {}
+      ```
+    - `sudo chown kube-apiserver /etc/k0s/encryption-provider.yaml`
+    - `sudo nano /etc/k0s/k0s.yaml`
+    - Add the API server argument under the existing `spec` section:
+      ```yaml
+      api:
+        extraArgs:
+          encryption-provider-config: /etc/k0s/encryption-provider.yaml
+      ```
+    - Restart k0s to apply the config:
+      - `sudo k0s stop`
+      - `sudo k0s start`
+
 # Workers
 
 - Install worker
