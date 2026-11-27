@@ -3,6 +3,8 @@
 set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$DIR/../scripts/secrets.sh"
+k0s_secrets_init
 
 VERSION_LONGHORN_HELM=1.13.0 # https://longhorn.io - helm search repo longhorn --versions | grep -v 'alpha\|beta\|rc' | head -5
 
@@ -12,10 +14,13 @@ echo -e "\n\nInstalling longhorn-prep"
 echo -e "=========================================================================================="
 helm upgrade longhorn-prep "$DIR/prep" \
   --values "$DIR/prep/values.yaml" \
-  --values "$DIR/prep/secrets.yaml" \
   --namespace longhorn-system \
   --create-namespace \
   --install
+k0s_apply_op_env_secret longhorn-system cifs-secret <<'EOF'
+CIFS_USERNAME={{ op://Homelab/K0s Creds/cifs-username }}
+CIFS_PASSWORD={{ op://Homelab/K0s Creds/cifs-password }}
+EOF
 
 echo -e "\n\nInstalling longhorn"
 echo -e "=========================================================================================="
@@ -31,7 +36,7 @@ echo -e "\n\nInstalling longhorn-post"
 echo -e "=========================================================================================="
 helm upgrade longhorn-post "$DIR/post" \
   --values "$DIR/post/values.yaml" \
-  --values "$DIR/post/secrets.yaml" \
   --namespace longhorn-system \
   --create-namespace \
   --install
+k0s_apply_basic_auth_secret longhorn-system longhorn-ui-auth-secret common-username common-password

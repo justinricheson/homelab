@@ -14,7 +14,3 @@ systemBackup:
   cron: "0 4 * * *"
   retain: 7
   volumeBackupPolicy: disabled
-
-secret:
-  # Generate with: htpasswd -nbB admin "$ADMIN_PASSWORD"
-  hashedUsers: "put the result in secrets.yaml"
