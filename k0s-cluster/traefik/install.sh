@@ -17,7 +17,7 @@ helm upgrade traefik-prep "$DIR/prep" \
   --namespace traefik \
   --create-namespace \
   --install
-k0s_apply_basic_auth_secret traefik traefik-auth-secret
+k0s_apply_basic_auth_secret traefik traefik-auth-secret common-username common-password
 
 echo -e "\n\nInstalling traefik"
 echo -e "=========================================================================================="
