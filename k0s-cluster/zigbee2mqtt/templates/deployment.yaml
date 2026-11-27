@@ -34,6 +34,16 @@ spec:
           value: America/Chicago
         - name: ZIGBEE2MQTT_CONFIG_MQTT_SERVER
           value: mqtt://mosquitto.mosquitto.svc.cluster.local:1883
+        - name: ZIGBEE2MQTT_CONFIG_MQTT_USER
+          valueFrom:
+            secretKeyRef:
+              name: zigbee2mqtt-mqtt-auth
+              key: username
+        - name: ZIGBEE2MQTT_CONFIG_MQTT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: zigbee2mqtt-mqtt-auth
+              key: password
         - name: ZIGBEE2MQTT_CONFIG_SERIAL_PORT
           value: /dev/zigbee
         - name: ZIGBEE2MQTT_CONFIG_SERIAL_ADAPTER
