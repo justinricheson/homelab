@@ -13,6 +13,7 @@ helm repo add longhorn https://charts.longhorn.io
 echo -e "\n\nInstalling longhorn-prep"
 echo -e "=========================================================================================="
 helm upgrade longhorn-prep "$DIR/prep" \
+  --reset-values \
   --values "$DIR/prep/values.yaml" \
   --namespace longhorn-system \
   --create-namespace \
