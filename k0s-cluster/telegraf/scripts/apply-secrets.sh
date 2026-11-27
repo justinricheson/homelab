@@ -1,9 +1,10 @@
 #!/bin/bash
-set -e
+set -euo pipefail
 
-INFLUX_TOKEN=$(kubectl get secret influxdb-influxdb2-auth -n influxdb -o jsonpath='{.data.admin-token}' | base64 -d)
+DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$DIR/../../scripts/secrets.sh"
+k0s_ensure_namespace telegraf
 
-kubectl create secret generic telegraf-secrets \
-  --from-literal=INFLUX_TOKEN="$INFLUX_TOKEN" \
-  --namespace telegraf \
-  --dry-run=client -o yaml | kubectl apply -f -
+kubectl get secret influxdb-influxdb2-auth -n influxdb -o json \
+  | jq '{apiVersion, kind, metadata: {name: "telegraf-secrets", namespace: "telegraf"}, type, data: {INFLUX_TOKEN: .data["admin-token"]}}' \
+  | kubectl apply -f -
