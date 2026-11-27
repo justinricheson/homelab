@@ -6,6 +6,7 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../scripts/secrets.sh"
 k0s_secrets_init
 k0s_apply_op_env_secret go2rtc go2rtc-camera-credentials <<'EOF'
+CAMERA_USERNAME={{ op://Homelab/K0s Creds/camera-username }}
 CAMERA_PASSWORD={{ op://Homelab/K0s Creds/camera-password }}
 EOF
 
