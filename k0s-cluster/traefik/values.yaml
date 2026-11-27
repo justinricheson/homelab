@@ -11,6 +11,15 @@ api:
   dashboard: true
   insecure: false
 
+extraObjects:
+  - apiVersion: traefik.io/v1alpha1
+    kind: Middleware
+    metadata:
+      name: dashboard-auth
+    spec:
+      basicAuth:
+        secret: traefik-auth-secret
+
 ingressClass:
   enabled: true
 
@@ -20,6 +29,8 @@ ingressRoute:
     matchRule: Host(`home.justinricheson.com`)
     entryPoints:
       - websecure
+    middlewares:
+      - name: dashboard-auth
     tls:
       secretName: traefik-tls
 
