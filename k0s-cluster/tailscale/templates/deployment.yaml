@@ -26,7 +26,10 @@ spec:
           privileged: true
         env:
         - name: TS_AUTHKEY
-          value: '{{ .Values.secret.authKey }}'
+          valueFrom:
+            secretKeyRef:
+              name: tailscale-auth
+              key: authkey
         - name: TS_ROUTES
           value: '{{ .Values.deployment.advertiseRoutes | join ","}}'
         - name: TS_EXTRA_ARGS
