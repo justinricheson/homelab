@@ -16,11 +16,20 @@ spec:
         - name: DNS_API_URL
           value: {{ .Values.dns.url }}
         - name: DNS_USERNAME
-          value: {{ .Values.dns.username }}
+          valueFrom:
+            secretKeyRef:
+              name: technitium-dns-auth
+              key: username
         - name: DNS_PASSWORD
-          value: {{ .Values.dns.password }}
+          valueFrom:
+            secretKeyRef:
+              name: technitium-dns-auth
+              key: current-password
         - name: DNS_NEW_PASSWORD
-          value: {{ .Values.dns.newPassword }}
+          valueFrom:
+            secretKeyRef:
+              name: technitium-dns-auth
+              key: new-password
       containers:
       - name: configurator
         image: {{ .Values.job.image.repository }}:{{ .Values.job.image.tag }}
@@ -29,9 +38,15 @@ spec:
         - name: DNS_API_URL
           value: {{ .Values.dns.url }}
         - name: DNS_USERNAME
-          value: {{ .Values.dns.username }}
+          valueFrom:
+            secretKeyRef:
+              name: technitium-dns-auth
+              key: username
         - name: DNS_PASSWORD
-          value: {{ .Values.dns.newPassword }}
+          valueFrom:
+            secretKeyRef:
+              name: technitium-dns-auth
+              key: new-password
         volumeMounts:
         - name: config
           mountPath: /app/config.yaml

@@ -8,4 +8,3 @@ job:
 
 dns:
   url: http://technitium-dns-ui.technitium-dns.svc.cluster.local:5380
-  username: admin
