@@ -4,8 +4,10 @@ set -e
 
 export KUBECONFIG=~/.kube/config-pi1
 DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$DIR/scripts/secrets.sh"
+k0s_secrets_init
 
-./_cluster/scripts/tag-nodes.sh
+"$DIR/_cluster/scripts/tag-nodes.sh"
 
 helm repo update
 
