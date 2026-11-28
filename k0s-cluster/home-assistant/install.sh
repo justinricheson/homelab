@@ -10,7 +10,6 @@ helm repo add pajikos http://pajikos.github.io/home-assistant-helm-chart
 
 echo -e "\n\nInstalling home-assistant-prep"
 echo -e "=========================================================================================="
-kubectl delete job home-assistant-config-init -n home-assistant
 helm upgrade home-assistant-prep "$DIR/prep" \
   --values "$DIR/prep/values.yaml" \
   --namespace home-assistant \
