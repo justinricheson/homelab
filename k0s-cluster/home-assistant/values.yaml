@@ -13,7 +13,6 @@ ingress:
 
 persistence:
   enabled: true
-  existingClaim: home-assistant-pvc
   storageClass: longhorn-nas-backup
 
 configuration:
