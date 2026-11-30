@@ -19,6 +19,20 @@ helm upgrade mosquitto "$DIR" \
   --create-namespace \
   --install
 
-k0s_apply_op_file_secret mosquitto mosquitto-auth passwordfile <<'EOF'
-{{ op://Homelab/K0s Creds/mqtt-username }}:{{ op://Homelab/K0s Creds/mqtt-password }}
-EOF
+MOSQUITTO_USERNAME="$(k0s_secret_get mqtt-username)"
+MOSQUITTO_PASSWORD="$(k0s_secret_get mqtt-password)"
+case "$MOSQUITTO_USERNAME$MOSQUITTO_PASSWORD" in
+  *$'\n'*|*$'\r'*)
+    echo "ERROR: Mosquitto credentials must be single-line values." >&2
+    exit 1
+    ;;
+esac
+case "$MOSQUITTO_USERNAME" in
+  *:*)
+    echo "ERROR: Mosquitto username cannot contain a colon." >&2
+    exit 1
+    ;;
+esac
+printf '%s:%s\n' "$MOSQUITTO_USERNAME" "$MOSQUITTO_PASSWORD" \
+  | k0s_apply_file_secret mosquitto mosquitto-auth passwordfile
+unset MOSQUITTO_USERNAME MOSQUITTO_PASSWORD

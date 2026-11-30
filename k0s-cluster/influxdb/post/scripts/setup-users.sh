@@ -4,7 +4,8 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../../../scripts/secrets.sh"
 k0s_secrets_init
 NAMESPACE="influxdb"
-INFLUX_USERNAME="$(op read "$(k0s_secret_ref common-username)")"
+INFLUX_USERNAME="$(k0s_secret_get common-username)"
+INFLUX_PASSWORD="$(k0s_secret_get common-password)"
 
 POD=$(kubectl get pod -n "$NAMESPACE" -l app.kubernetes.io/name=influxdb2 -o jsonpath='{.items[0].metadata.name}')
 
@@ -33,8 +34,5 @@ fi
 {
   kubectl get secret influxdb-influxdb2-auth -n "$NAMESPACE" -o jsonpath='{.data.admin-token}' | openssl base64 -d -A
   printf '\n'
-  op read "$(k0s_secret_ref common-password)" | tr -d '\r\n'
-  printf '\n'
-  op read "$(k0s_secret_ref common-password)" | tr -d '\r\n'
-  printf '\n'
+  printf '%s\n%s\n' "$INFLUX_PASSWORD" "$INFLUX_PASSWORD"
 } | kubectl exec -i -n "$NAMESPACE" "$POD" -- sh -c 'IFS= read -r INFLUX_TOKEN; export INFLUX_TOKEN; exec influx user password --name "$1"' sh "$INFLUX_USERNAME"

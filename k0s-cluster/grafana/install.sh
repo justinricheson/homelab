@@ -18,10 +18,9 @@ helm upgrade grafana-prep "$DIR/prep" \
   --create-namespace \
   --install
 
-k0s_apply_op_env_secret grafana grafana-secrets <<'EOF'
-admin-user={{ op://Homelab/K0s Creds/common-username }}
-admin-password={{ op://Homelab/K0s Creds/common-password }}
-EOF
+k0s_apply_env_secret grafana grafana-secrets \
+  admin-user common-username \
+  admin-password common-password
 
 echo -e "\n\nInstalling grafana"
 echo -e "=========================================================================================="

@@ -24,6 +24,5 @@ helm upgrade cert-manager-post "$DIR/post" \
   --namespace cert-manager \
   --create-namespace \
   --install
-k0s_apply_op_env_secret cert-manager cloudflare-api-token-secret <<'EOF'
-api-token={{ op://Homelab/K0s Creds/cloudflare-api-token }}
-EOF
+k0s_apply_env_secret cert-manager cloudflare-api-token-secret \
+  api-token cloudflare-api-token

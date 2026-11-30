@@ -5,10 +5,9 @@ set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../scripts/secrets.sh"
 k0s_secrets_init
-k0s_apply_op_env_secret zigbee2mqtt zigbee2mqtt-mqtt-auth <<'EOF'
-username={{ op://Homelab/K0s Creds/mqtt-username }}
-password={{ op://Homelab/K0s Creds/mqtt-password }}
-EOF
+k0s_apply_env_secret zigbee2mqtt zigbee2mqtt-mqtt-auth \
+  username mqtt-username \
+  password mqtt-password
 
 VERSION_ZIGBEE2MQTT_IMG=2.14.2 # https://www.zigbee2mqtt.io - curl -s "https://hub.docker.com/v2/repositories/koenkk/zigbee2mqtt/tags/?page_size=100" | jq -r '.results[].name' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -5
 

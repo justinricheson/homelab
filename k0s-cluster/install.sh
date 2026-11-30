@@ -2,7 +2,7 @@
 
 set -e
 
-export KUBECONFIG=~/.kube/config-pi1
+export KUBECONFIG="$HOME/.kube/config"
 DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/scripts/secrets.sh"
 k0s_secrets_init
@@ -11,32 +11,32 @@ k0s_secrets_init
 
 helm repo update
 
-"$DIR/kyverno/install.sh"
+k0s_run_installer "$DIR/kyverno/install.sh"
 
-"$DIR/metallb/install.sh"
+k0s_run_installer "$DIR/metallb/install.sh"
 
-"$DIR/cert-manager/install.sh"
+k0s_run_installer "$DIR/cert-manager/install.sh"
 
-"$DIR/traefik/install.sh"
+k0s_run_installer "$DIR/traefik/install.sh"
 
-"$DIR/longhorn/install.sh"
+k0s_run_installer "$DIR/longhorn/install.sh"
 
-"$DIR/technitium-dns/install.sh"
+k0s_run_installer "$DIR/technitium-dns/install.sh"
 
-"$DIR/mosquitto/install.sh"
+k0s_run_installer "$DIR/mosquitto/install.sh"
 
-"$DIR/influxdb/install.sh"
+k0s_run_installer "$DIR/influxdb/install.sh"
 
-"$DIR/telegraf/install.sh"
+k0s_run_installer "$DIR/telegraf/install.sh"
 
-"$DIR/grafana/install.sh"
+k0s_run_installer "$DIR/grafana/install.sh"
 
-"$DIR/zigbee2mqtt/install.sh"
+k0s_run_installer "$DIR/zigbee2mqtt/install.sh"
 
-"$DIR/go2rtc/install.sh"
+k0s_run_installer "$DIR/go2rtc/install.sh"
 
-"$DIR/frigate/install.sh"
+k0s_run_installer "$DIR/frigate/install.sh"
 
-"$DIR/home-assistant/install.sh"
+k0s_run_installer "$DIR/home-assistant/install.sh"
 
-"$DIR/tailscale/install.sh"
+k0s_run_installer "$DIR/tailscale/install.sh"

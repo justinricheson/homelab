@@ -5,10 +5,9 @@ set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../scripts/secrets.sh"
 k0s_secrets_init
-k0s_apply_op_env_secret go2rtc go2rtc-camera-credentials <<'EOF'
-CAMERA_USERNAME={{ op://Homelab/K0s Creds/camera-username }}
-CAMERA_PASSWORD={{ op://Homelab/K0s Creds/camera-password }}
-EOF
+k0s_apply_env_secret go2rtc go2rtc-camera-credentials \
+  CAMERA_USERNAME camera-username \
+  CAMERA_PASSWORD camera-password
 
 VERSION_GO2RTC_IMG=1.9.14 # https://github.com/AlexxIT/go2rtc - curl -s "https://hub.docker.com/v2/repositories/alexxit/go2rtc/tags/?page_size=100" | jq -r '.results[].name' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -5
 

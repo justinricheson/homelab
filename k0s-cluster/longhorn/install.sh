@@ -18,10 +18,9 @@ helm upgrade longhorn-prep "$DIR/prep" \
   --namespace longhorn-system \
   --create-namespace \
   --install
-k0s_apply_op_env_secret longhorn-system cifs-secret <<'EOF'
-CIFS_USERNAME={{ op://Homelab/K0s Creds/cifs-username }}
-CIFS_PASSWORD={{ op://Homelab/K0s Creds/cifs-password }}
-EOF
+k0s_apply_env_secret longhorn-system cifs-secret \
+  CIFS_USERNAME cifs-username \
+  CIFS_PASSWORD cifs-password
 
 echo -e "\n\nInstalling longhorn"
 echo -e "=========================================================================================="
