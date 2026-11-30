@@ -1,6 +1,6 @@
 apiVersion: v2
-name: technitium-dns
-description: A Helm chart for technitium-dns
+name: zigbee2mqtt
+description: A Helm chart for Zigbee2MQTT
 type: application
 
 version: 0.1.1
