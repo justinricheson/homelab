@@ -1,13 +1,10 @@
 # K0s Secrets
 
-1Password is the source of truth for secrets. Scripts inject runtime secrets in Kubernetes. Store values in 1Password as plaintext, component code derives any format required at runtime.
+KeePassXC is the source of truth for cluster and NAS credentials. Provisioning scripts read the `k0s secrets key: value` lines from the entry notes and inject the required values at runtime. Keep credentials in KeePassXC as plaintext; component code derives any format required by a service.
 
-## 1Password
+## KeePassXC
 
-- Vault: `Homelab`
-- Item: `K0s Creds`
-- Shared credentials use the item's `common-username` and `common-password` fields.
-- Component-specific credentials use named custom fields mapped in the component code.
-- Before running an installer, open and unlock the 1Password desktop app.
-- Enable **Integrate with 1Password CLI** in **Settings > Developer**.
-- Keep 1Password in the menu bar; restart the app after changing these settings.
+- Database: `~/Documents/misc/personal.kdbx` by default; set `K0S_KEEPASS_DB` if it is elsewhere.
+- Entry: `Root > Justin > Homelab > K0s Creds`.
+- Put each script-managed value in the notes as `k0s secrets field-name: plaintext-value`.
+- Run the root installer to unlock the database once for the deployment. A component installer can also be run by itself and will unlock the database for that run.

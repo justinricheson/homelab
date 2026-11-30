@@ -31,9 +31,9 @@
   - Change the ip address in this file to <controller>.local (in case ip changes)
 
 - Setup secret encryption (controller only)
-  - Store a random 32-character ASCII key as plaintext in the 1Password `kubernetes-encryption-key` field.
+  - Store a random 32-character ASCII key in the KeePassXC `Root > Justin > Homelab > K0s Creds` entry notes as `k0s secrets kubernetes-encryption-key: <key>`.
     - `openssl rand -hex 16 | pbcopy`
-  - Copy the key from 1Password and base64-encode it:
+  - Copy the key value from KeePassXC and base64-encode it:
     - `pbpaste | base64 | pbcopy`
   - Create and edit the encryption configuration:
     - `sudo install -d -m 0755 /etc/k0s`
@@ -115,3 +115,18 @@
 
 - Upgrade
   - `k0sctl apply --config ~/<path-to-workspace>/_cluster/k0sctl.yaml`
+
+- Rotate Certificate
+  - K0s client certificates are [valid for 1 year](https://docs.k0sproject.io/v1.34.4+k0s.0/user-management/)
+  - Regenerate the certificate
+    ```bash
+    umask 077
+    sudo k0s kubeconfig create kubernetes-admin \
+      --groups system:masters \
+      --certificate-expires-after 8760h > ~/config
+    ```
+  - Copy the new config
+    ```bash
+    scp -i ~/.ssh/k0s_cluster justinricheson@pi1.local:config ~/.kube/config
+    chmod 600 ~/.kube/config
+    ```
