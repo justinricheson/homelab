@@ -15,7 +15,7 @@
     - Hostname: `bl<num>`
     - Domain: `justinricheson.com`
     - Skip the root password screen
-    - Setup username / password for non-root user
+    - Setup user `admin` (UID/GID 1000, home directory `/home/admin`) and set a password
     - Select `Guided - use entire disk` on the disk setup screen
     - Select `All files in one partition`
     - On the `Software selection` screen
@@ -55,6 +55,13 @@
     - `sudo apt install -y curl`
 
 - Config
+  - Passwordless sudo for `admin`
+    - `sudo visudo -f /etc/sudoers.d/010_admin-nopasswd`
+    - Add: `admin ALL=(ALL) NOPASSWD: ALL`
+    - `sudo chmod 0440 /etc/sudoers.d/010_admin-nopasswd`
+    - `sudo visudo -c`
+    - `sudo -l -U admin`
+    - `sudo -n whoami` (run as `admin`; should return `root`)
   - Verbose boot
     - This can help with boot issues, it just disables quiet boot mode
     - `sudo nano /etc/default/grub`

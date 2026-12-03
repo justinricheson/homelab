@@ -3,7 +3,8 @@
 - OS
   - [Flash sdcard](https://www.raspberrypi.com/software)
     - Hostname: pi<num>
-    - Username / password
+    - Username: `admin` (UID/GID 1000, home directory `/home/admin`)
+    - Set a password
     - Enable ssh
   - Boot and clone sdcard to nvme
     - [rpi-clone](https://github.com/geerlingguy/rpi-clone)
@@ -31,6 +32,10 @@
     - `sudo systemctl start iscsid`
 
 - Config
+  - Login and sudo
+    - Enable console and desktop autologin for `admin`
+    - `/etc/sudoers.d/010_pi-nopasswd` should grant `admin ALL=(ALL) NOPASSWD: ALL`
+    - Verify sudoers syntax: `sudo visudo -c`
   - Set static dns
     - Without this, the node can’t resolve containers before dns is setup.
       - Since dns runs on k0s, a reboot creates a cycle, dns -> k0s -> dns.

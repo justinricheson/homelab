@@ -96,6 +96,7 @@
     ```bash
     sudo useradd -m -s /bin/bash k0s && sudo passwd k0s
     echo "k0s ALL=(ALL) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/k0s
+    sudo chmod 0440 /etc/sudoers.d/k0s
     ```
   - Copy the key to all nodes: `ssh-copy-id -i ~/.ssh/k0s_cluster.pub k0s@<node>.local`
 
@@ -127,6 +128,6 @@
     ```
   - Copy the new config
     ```bash
-    scp -i ~/.ssh/k0s_cluster justinricheson@pi1.local:config ~/.kube/config
+    scp -i ~/.ssh/k0s_cluster admin@pi1.local:config ~/.kube/config
     chmod 600 ~/.kube/config
     ```
