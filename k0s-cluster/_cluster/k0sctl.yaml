@@ -11,20 +11,20 @@ spec:
       address: 10.10.145.8
       user: k0s
       port: 22
-      keyPath: ~/.ssh/k0s_cluster
+      keyPath: ~/.ssh/k0s_cluster.pub
     role: controller+worker
     noTaints: true # Don't prevent pods from scheduling here
   - ssh:
       address: 10.10.186.239
       user: k0s
       port: 22
-      keyPath: ~/.ssh/k0s_cluster
+      keyPath: ~/.ssh/k0s_cluster.pub
     role: worker
   - ssh:
       address: 10.10.131.69
       user: k0s
       port: 22
-      keyPath: ~/.ssh/k0s_cluster
+      keyPath: ~/.ssh/k0s_cluster.pub
     role: worker
   options:
     wait:

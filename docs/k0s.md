@@ -111,6 +111,8 @@
   - Update the k0s version in k0sctl.yaml
     - https://github.com/k0sproject/k0s/releases
 
+- Unlock KeePassXC to load the `k0s_cluster` key into the SSH agent before running `k0sctl`.
+
 - Backup
   - `k0sctl backup --config ~/<path-to-workspace>/_cluster/k0sctl.yaml`
 
