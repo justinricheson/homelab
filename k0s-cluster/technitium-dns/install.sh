@@ -7,7 +7,7 @@ source "$DIR/../scripts/secrets.sh"
 k0s_secrets_init
 k0s_apply_env_secret technitium-dns technitium-dns-auth \
   username common-username \
-  current-password common-password \
+  current-password common-password-old \
   new-password common-password
 
 VERSION_TECHNITIUM_IMG=15.6.2        # https://technitium.com/dns                            - curl -s "https://hub.docker.com/v2/repositories/technitium/dns-server/tags/?page_size=100" | jq -r '.results[].name' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -5

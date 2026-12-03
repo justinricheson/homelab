@@ -1,6 +1,9 @@
 app:
   name: grafana-ui
 
+job:
+  passwordSyncImage: python:3.14.10-alpine3.23
+
 cert:
   dnsName: "*.home.justinricheson.com"
 
