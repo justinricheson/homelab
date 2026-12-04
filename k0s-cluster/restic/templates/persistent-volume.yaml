@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ .Values.app.name }}-nas
+spec:
+  capacity:
+    storage: {{ .Values.nas.capacity }}
+  accessModes:
+    - ReadOnlyMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions:
+    - dir_mode=0555
+    - file_mode=0444
+    - vers=3.0
+    - ro
+  csi:
+    driver: smb.csi.k8s.io
+    readOnly: true
+    volumeHandle: {{ .Values.app.name }}-nas
+    volumeAttributes:
+      source: {{ .Values.nas.share | quote }}
+    nodeStageSecretRef:
+      name: nas-readonly-auth
+      namespace: {{ .Release.Namespace }}
+  claimRef:
+    name: {{ .Values.app.name }}-nas
+    namespace: {{ .Release.Namespace }}

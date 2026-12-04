@@ -38,6 +38,9 @@
   - Setup nfs-common (for longhorn)
     - `sudo apt install -y nfs-common`
     - `sudo reboot`
+  - Setup cifs-utils (for SMB CSI mounts)
+    - `sudo apt install -y cifs-utils`
+    - `sudo reboot`
   - Setup avahi-daemon (for mDNS)
     - `sudo apt install -y avahi-daemon avahi-utils`
     - `sudo reboot`

@@ -1,0 +1,125 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Values.app.name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  timeZone: {{ .Values.backup.timeZone | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      ttlSecondsAfterFinished: 604800
+      template:
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: restic
+              image: {{ .Values.backup.image.repository }}:{{ .Values.backup.image.tag }}
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - /scripts/backup.sh
+              env:
+                - name: RESTIC_REPOSITORY
+                  value: {{ .Values.backup.repository | quote }}
+                - name: RESTIC_PASSWORD_FILE
+                  value: /run/restic/password
+                - name: RESTIC_CACHE_DIR
+                  value: /tmp/restic-cache
+                - name: RESTIC_PROGRESS_FPS
+                  value: "0.016666"
+                - name: AWS_DEFAULT_REGION
+                  value: {{ .Values.backup.region | quote }}
+                - name: SOURCE_PATH
+                  value: {{ .Values.backup.sourcePath | quote }}
+                - name: HOME
+                  value: /tmp
+              envFrom:
+                - secretRef:
+                    name: nas-backup-s3
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+              volumeMounts:
+                - name: source
+                  mountPath: /source
+                  readOnly: true
+                - name: restic-password
+                  mountPath: /run/restic
+                  readOnly: true
+                - name: script
+                  mountPath: /scripts
+                  readOnly: true
+                - name: status
+                  mountPath: /status
+                - name: tmp
+                  mountPath: /tmp
+            - name: mqtt-status
+              image: {{ .Values.mqtt.image.repository }}:{{ .Values.mqtt.image.tag }}
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -c
+              args:
+                - |
+                  set -u
+                  while :; do
+                    for status in start success failure; do
+                      event="/status/$status"
+                      [ -f "$event" ] || continue
+                      message="$(cat "$event")"
+                      if ! mosquitto_pub -h {{ .Values.mqtt.host | quote }} -p {{ .Values.mqtt.port }} \
+                        -t {{ .Values.mqtt.topic | quote }} -m "$message" -r; then
+                        echo "WARNING: Could not publish Restic status to MQTT." >&2
+                      fi
+                      rm -f "$event"
+                    done
+                    [ -f /status/done ] && exit 0
+                    sleep 1
+                  done
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+              volumeMounts:
+                - name: status
+                  mountPath: /status
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: source
+              persistentVolumeClaim:
+                claimName: {{ .Values.app.name }}-nas
+                readOnly: true
+            - name: restic-password
+              secret:
+                secretName: restic-repository-auth
+                defaultMode: 0440
+                items:
+                  - key: password
+                    path: password
+            - name: script
+              configMap:
+                name: {{ .Values.app.name }}-script
+                defaultMode: 0555
+            - name: status
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}

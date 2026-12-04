@@ -1,0 +1,7 @@
+apiVersion: v2
+name: restic
+description: NAS backups to S3 with Restic
+type: application
+
+version: 0.1.0
+appVersion: "0.20.0"

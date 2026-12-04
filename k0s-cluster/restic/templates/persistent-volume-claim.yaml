@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Values.app.name }}-nas
+  namespace: {{ .Release.Namespace }}
+spec:
+  accessModes:
+    - ReadOnlyMany
+  storageClassName: ""
+  volumeName: {{ .Values.app.name }}-nas
+  resources:
+    requests:
+      storage: {{ .Values.nas.capacity }}

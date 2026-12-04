@@ -30,6 +30,9 @@
     - `sudo reboot`
     - `sudo systemctl enable iscsid`
     - `sudo systemctl start iscsid`
+  - Setup cifs-utils (for SMB CSI mounts)
+    - `sudo apt install -y cifs-utils`
+    - `sudo reboot`
 
 - Config
   - Login and sudo
