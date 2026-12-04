@@ -19,8 +19,8 @@ helm upgrade longhorn-prep "$DIR/prep" \
   --create-namespace \
   --install
 k0s_apply_env_secret longhorn-system cifs-secret \
-  CIFS_USERNAME cifs-username \
-  CIFS_PASSWORD cifs-password
+  CIFS_USERNAME nas-readwrite-username \
+  CIFS_PASSWORD nas-readwrite-password
 
 echo -e "\n\nInstalling longhorn"
 echo -e "=========================================================================================="
