@@ -1,0 +1,27 @@
+#!/bin/bash
+
+set -e
+
+DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$DIR/../scripts/secrets.sh"
+k0s_secrets_init
+
+VERSION_DEVICE_BACKUPS_PYTHON_IMG=3.14.10-slim-bookworm # https://hub.docker.com/_/python/tags?name=slim-bookworm
+VERSION_DEVICE_BACKUPS_MOSQUITTO_IMG=2.0.23 # https://hub.docker.com/_/eclipse-mosquitto/tags
+
+k0s_apply_env_secret device-backups nas-readwrite-auth \
+  username nas-readwrite-username \
+  password nas-readwrite-password
+k0s_apply_env_secret device-backups udm-se-auth \
+  username unifi-username \
+  password unifi-password
+
+echo -e "\n\nInstalling device-backups"
+echo -e "=========================================================================================="
+helm upgrade device-backups "$DIR" \
+  --values "$DIR/values.yaml" \
+  --set backup.image.tag="$VERSION_DEVICE_BACKUPS_PYTHON_IMG" \
+  --set backup.mqtt.image.tag="$VERSION_DEVICE_BACKUPS_MOSQUITTO_IMG" \
+  --namespace device-backups \
+  --create-namespace \
+  --install

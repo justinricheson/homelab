@@ -1,0 +1,35 @@
+app:
+  name: device-backups
+
+backup:
+  schedule: "0 3 * * *"
+  timeZone: America/Chicago
+  image:
+    repository: python
+
+  mqtt:
+    host: mosquitto.mosquitto.svc.cluster.local
+    port: 1883
+    topicPrefix: device-backups
+    image:
+      repository: eclipse-mosquitto
+      tag: "2.0.23"
+
+devices:
+  udm-se:
+    script: unifi.py
+    secret:
+      name: udm-se-auth
+      keys:
+        - username
+        - password
+    values:
+      host: 10.10.0.1
+      site: default
+      verifyTls: false
+      retentionDays: 30
+      keepNewest: 3
+
+nas:
+  share: //10.10.0.50/backup
+  capacity: 1Gi # Static SMB PV/PVC matching only; not a NAS quota.

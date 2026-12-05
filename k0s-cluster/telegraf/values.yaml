@@ -7,8 +7,10 @@ config:
           - "tcp://mosquitto.mosquitto.svc.cluster.local:1883"
         topics:
           - "nas/restic/status"
+          - "device-backups/+/status"
         data_format: "json"
         json_string_fields:
+          - "device"
           - "status"
           - "time"
   outputs:

@@ -1,0 +1,7 @@
+apiVersion: v2
+name: device-backups
+description: Scheduled device configuration backups
+type: application
+
+version: 0.1.0
+appVersion: "0.1.0"

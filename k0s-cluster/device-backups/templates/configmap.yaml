@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.app.name }}-config
+  namespace: {{ .Release.Namespace }}
+data:
+  devices.tsv: |
+{{ range $name, $device := .Values.devices }}
+    {{ $name }} {{ $device.script }}
+{{ end }}
+{{ range $name, $device := .Values.devices }}
+  {{ $name }}.json: |
+{{ toJson $device.values | indent 4 }}
+{{ end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.app.name }}-scripts
+  namespace: {{ .Release.Namespace }}
+data:
+  backup.sh: |-
+{{ .Files.Get "files/backup.sh" | indent 4 }}
+{{ range $path, $file := .Files.Glob "files/devices/*.py" }}
+  {{ base $path }}: |-
+{{ $file | toString | indent 4 }}
+{{ end }}

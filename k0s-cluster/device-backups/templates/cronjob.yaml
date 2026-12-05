@@ -1,0 +1,129 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Values.app.name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  timeZone: {{ .Values.backup.timeZone | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      ttlSecondsAfterFinished: 604800
+      template:
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: {{ .Values.backup.image.repository }}:{{ .Values.backup.image.tag }}
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/sh", "/scripts/backup.sh"]
+              env:
+                - name: MQTT_HOST
+                  value: {{ .Values.backup.mqtt.host | quote }}
+                - name: MQTT_PORT
+                  value: {{ .Values.backup.mqtt.port | quote }}
+                - name: MQTT_TOPIC_PREFIX
+                  value: {{ .Values.backup.mqtt.topicPrefix | quote }}
+                - name: HOME
+                  value: /tmp
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+                readOnlyRootFilesystem: true
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+                - name: config
+                  mountPath: /config
+                  readOnly: true
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: device-secrets
+                  mountPath: /secrets
+                  readOnly: true
+                - name: status
+                  mountPath: /status
+                - name: tmp
+                  mountPath: /tmp
+            - name: mqtt-status
+              image: {{ .Values.backup.mqtt.image.repository }}:{{ .Values.backup.mqtt.image.tag }}
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -u
+                  while :; do
+                    for event in /status/*.json; do
+                      [ -f "$event" ] || continue
+                      device="${event##*/}"
+                      device="${device%.json}"
+                      message="$(cat "$event")"
+                      if ! mosquitto_pub -h "$MQTT_HOST" -p "$MQTT_PORT" \
+                        -t "$MQTT_TOPIC_PREFIX/$device/status" -m "$message" -q 1; then
+                        echo "WARNING: Could not publish device backup metrics for $device." >&2
+                      fi
+                      rm -f "$event"
+                    done
+                    [ -f /status/done ] && exit 0
+                    sleep 1
+                  done
+              env:
+                - name: MQTT_HOST
+                  value: {{ .Values.backup.mqtt.host | quote }}
+                - name: MQTT_PORT
+                  value: {{ .Values.backup.mqtt.port | quote }}
+                - name: MQTT_TOPIC_PREFIX
+                  value: {{ .Values.backup.mqtt.topicPrefix | quote }}
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+                readOnlyRootFilesystem: true
+              volumeMounts:
+                - name: status
+                  mountPath: /status
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: {{ .Values.app.name }}-nas
+            - name: config
+              configMap:
+                name: {{ .Values.app.name }}-config
+                defaultMode: 0444
+            - name: scripts
+              configMap:
+                name: {{ .Values.app.name }}-scripts
+                defaultMode: 0555
+            - name: device-secrets
+              projected:
+                sources:
+{{ range $deviceName, $device := .Values.devices }}
+                  - secret:
+                      name: {{ $device.secret.name }}
+                      items:
+{{ range $key := $device.secret.keys }}
+                        - key: {{ $key }}
+                          path: {{ printf "%s/%s" $deviceName $key | quote }}
+{{ end }}
+{{ end }}
+            - name: status
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}

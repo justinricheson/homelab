@@ -31,6 +31,8 @@ k0s_run_installer "$DIR/telegraf/install.sh"
 
 k0s_run_installer "$DIR/restic/install.sh"
 
+k0s_run_installer "$DIR/device-backups/install.sh"
+
 k0s_run_installer "$DIR/grafana/install.sh"
 
 k0s_run_installer "$DIR/zigbee2mqtt/install.sh"
