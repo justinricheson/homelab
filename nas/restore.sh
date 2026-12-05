@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 
 set -euo pipefail
-umask 077
 
 KEEPASS_DB="${K0S_KEEPASS_DB:-$HOME/Documents/misc/personal.kdbx}"
 KEEPASS_ENTRY="${K0S_KEEPASS_ENTRY:-Justin/Homelab/K0s Creds}"
@@ -9,7 +8,7 @@ RESTIC_REPOSITORY="${RESTIC_REPOSITORY:-s3:s3.amazonaws.com/nas-backup-790055257
 AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-1}"
 RESTIC_CACHE_DIR="${RESTIC_CACHE_DIR:-${TMPDIR:-/tmp}/nas-restic-cache}"
 
-for command_name in keepassxc-cli restic; do
+for command_name in keepassxc-cli restic jq; do
   if ! command -v "$command_name" >/dev/null 2>&1; then
     echo "ERROR: Required command not found: $command_name" >&2
     exit 1
@@ -70,42 +69,137 @@ restic_cmd() {
     restic "$@"
 }
 
-expand_home_path() {
-  case "$1" in
-    "~") printf '%s' "$HOME" ;;
-    "~/"*) printf '%s/%s' "$HOME" "${1:2}" ;;
-    *) printf '%s' "$1" ;;
-  esac
+choose_option() {
+  local title="$1" selected="$2"
+  shift 2
+  local options=("$@")
+  local count=${#options[@]} visible=12 start=0 row index key key2 key3 changed
+
+  if (( count == 0 )); then
+    return 1
+  fi
+  if (( count < visible )); then
+    visible="$count"
+  fi
+  if (( selected < 0 || selected >= count )); then
+    selected=0
+  fi
+  if (( selected >= visible )); then
+    start=$((selected - visible + 1))
+  fi
+
+  printf '\n%s\nUse Up/Down arrows, Enter to choose, q to cancel.\n' "$title"
+  for ((row = 0; row < visible; row++)); do
+    index=$((start + row))
+    printf '\r\033[2K'
+    if (( index < count )); then
+      if (( index == selected )); then
+        printf '\033[7m> %s\033[0m\n' "${options[index]}"
+      else
+        printf '  %s\n' "${options[index]}"
+      fi
+    else
+      printf '\n'
+    fi
+  done
+  printf '\r\033[2K[%d/%d]\n' "$((selected + 1))" "$count"
+
+  while true; do
+    key=""
+    if ! IFS= read -r -s -n 1 key; then
+      return 1
+    fi
+    changed=0
+    case "$key" in
+      $'\x1b')
+        key2=""
+        key3=""
+        if IFS= read -r -s -n 1 -t 1 key2 && [[ "$key2" == "[" ]] \
+          && IFS= read -r -s -n 1 -t 1 key3; then
+          case "$key3" in
+            A)
+              if (( selected > 0 )); then
+                selected=$((selected - 1))
+                changed=1
+              fi
+              ;;
+            B)
+              if (( selected < count - 1 )); then
+                selected=$((selected + 1))
+                changed=1
+              fi
+              ;;
+          esac
+        fi
+        ;;
+      "")
+        CHOSEN_INDEX="$selected"
+        printf '\n'
+        return 0
+        ;;
+      q|Q)
+        printf '\n'
+        return 1
+        ;;
+    esac
+
+    if (( changed )); then
+      if (( selected < start )); then
+        start="$selected"
+      elif (( selected >= start + visible )); then
+        start=$((selected - visible + 1))
+      fi
+      printf '\033[%dA' "$((visible + 1))"
+      for ((row = 0; row < visible; row++)); do
+        index=$((start + row))
+        printf '\r\033[2K'
+        if (( index < count )); then
+          if (( index == selected )); then
+            printf '\033[7m> %s\033[0m\n' "${options[index]}"
+          else
+            printf '  %s\n' "${options[index]}"
+          fi
+        else
+          printf '\n'
+        fi
+      done
+      printf '\r\033[2K[%d/%d]\n' "$((selected + 1))" "$count"
+    fi
+  done
 }
 
 echo
-echo "Available snapshots:"
-restic_cmd snapshots
-printf '\n'
-read -r -p "Snapshot ID to restore [latest]: " snapshot
-snapshot="${snapshot:-latest}"
+snapshot_json="$(restic_cmd snapshots --json)"
+snapshot_records="$(printf '%s\n' "$snapshot_json" \
+  | jq -r 'sort_by(.time)[] | [.id, .time, .hostname, (.paths | join(","))] | @tsv')"
+snapshot_ids=()
+snapshot_labels=()
+while IFS=$'\t' read -r snapshot_id snapshot_time snapshot_host snapshot_paths; do
+  [[ -z "$snapshot_id" ]] && continue
+  snapshot_ids+=("$snapshot_id")
+  snapshot_labels+=("${snapshot_time:0:19} | $snapshot_host | $snapshot_paths | ${snapshot_id:0:8}")
+done <<< "$snapshot_records"
+
+if (( ${#snapshot_ids[@]} == 0 )); then
+  echo "ERROR: No Restic snapshots were found." >&2
+  exit 1
+fi
+
+if ! choose_option "Choose a Restic snapshot:" "$(( ${#snapshot_ids[@]} - 1 ))" "${snapshot_labels[@]}"; then
+  echo "Snapshot selection cancelled."
+  exit 0
+fi
+snapshot="${snapshot_ids[$CHOSEN_INDEX]}"
 
 read -r -p "Restore (1) one file or (2) the entire snapshot? [1]: " restore_mode
 restore_mode="${restore_mode:-1}"
 
 if [[ "$restore_mode" == 2 ]]; then
-  default_destination="$HOME/Desktop/restic-restore"
-  read -r -p "New restore directory [$default_destination]: " destination
-  destination="$(expand_home_path "${destination:-$default_destination}")"
-
-  if [[ -e "$destination" ]]; then
-    echo "ERROR: Destination already exists; choose a new directory to avoid overwriting files: $destination" >&2
-    exit 1
-  fi
-
-  mkdir -p "$(dirname "$destination")"
-  mkdir "$destination"
-  echo "Restoring the full snapshot into $destination"
-  if ! restic_cmd restore "$snapshot" --target "$destination"; then
-    echo "ERROR: Restore failed. Any partially restored files remain in $destination." >&2
-    exit 1
-  fi
-  echo "Restored the full snapshot under: $destination"
+  default_target="$HOME/Desktop/restic-restore-$(date +%Y%m%d-%H%M%S)"
+  read -r -p "Restic restore target directory [$default_target]: " target
+  target="${target:-$default_target}"
+  echo "Restic will restore the full snapshot to $target"
+  restic_cmd restore "$snapshot" --target "$target"
   exit 0
 elif [[ "$restore_mode" != 1 ]]; then
   echo "ERROR: Choose 1 for one file or 2 for the full snapshot." >&2
@@ -119,55 +213,31 @@ if [[ -z "$search_pattern" ]]; then
   exit 1
 fi
 
-printf '\nMatching files and paths:\n'
-if ! restic_cmd find --snapshot "$snapshot" "$search_pattern"; then
+if ! find_json="$(restic_cmd find --json --snapshot "$snapshot" "$search_pattern")"; then
   echo "ERROR: Restic could not search that snapshot." >&2
   exit 1
 fi
 
-printf '\nCopy one exact file path from the results above.\n'
-read -r -p "File path to restore: " file_path
-if [[ -z "$file_path" ]]; then
-  echo "ERROR: A file path is required." >&2
+matching_paths=()
+matching_path_records="$(printf '%s\n' "$find_json" \
+  | jq -r '[.[] | .matches[]? | select(.type == "file") | .path] | unique | .[]')"
+while IFS= read -r file_path; do
+  [[ -z "$file_path" ]] || matching_paths+=("$file_path")
+done <<< "$matching_path_records"
+
+if (( ${#matching_paths[@]} == 0 )); then
+  echo "ERROR: No matching files were found in that snapshot." >&2
   exit 1
 fi
 
-file_name="${file_path##*/}"
-default_destination="$HOME/Desktop/$file_name"
-read -r -p "Restore destination [$default_destination]: " destination
-destination="$(expand_home_path "${destination:-$default_destination}")"
-
-if [[ -d "$destination" ]]; then
-  echo "ERROR: Choose a file path, not a directory: $destination" >&2
-  exit 1
+if ! choose_option "Choose a file to restore:" 0 "${matching_paths[@]}"; then
+  echo "File selection cancelled."
+  exit 0
 fi
+file_path="${matching_paths[$CHOSEN_INDEX]}"
 
-if [[ -e "$destination" ]]; then
-  read -r -p "Destination exists. Overwrite it? [y/N]: " overwrite
-  case "$overwrite" in
-    y|Y|yes|YES) ;;
-    *) echo "Restore cancelled."; exit 0 ;;
-  esac
-fi
-
-destination_dir="$(dirname "$destination")"
-mkdir -p "$destination_dir"
-temporary_dir="$(mktemp -d "$destination.tmp.XXXXXX")"
-trap 'rm -rf "$temporary_dir"' EXIT
-
-echo "Restoring $file_path"
-if ! restic_cmd restore "$snapshot" --include "$file_path" --target "$temporary_dir"; then
-  echo "ERROR: Restic could not restore the selected path." >&2
-  exit 1
-fi
-
-restored_file="$temporary_dir/${file_path#/}"
-if [[ ! -f "$restored_file" ]]; then
-  echo "ERROR: The selected path did not restore as a file: $file_path" >&2
-  exit 1
-fi
-
-mv -f "$restored_file" "$destination"
-rm -rf "$temporary_dir"
-trap - EXIT
-echo "Restored file to: $destination"
+default_target="$HOME/Desktop/restic-restore-$(date +%Y%m%d-%H%M%S)"
+read -r -p "Restic restore target directory [$default_target]: " target
+target="${target:-$default_target}"
+echo "Restic will restore the selected file to $target, preserving its snapshot path"
+restic_cmd restore "$snapshot" --include "$file_path" --target "$target"
