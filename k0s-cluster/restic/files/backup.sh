@@ -23,7 +23,7 @@ elif [ "$repo_status" -ne 0 ]; then
 fi
 
 if [ "$backup_status" -eq 0 ]; then
-  restic backup --exclude "$SOURCE_PATH/#Recycle/**" "$SOURCE_PATH" || backup_status=$?
+  restic backup --host nas --exclude "$SOURCE_PATH/#Recycle/**" "$SOURCE_PATH" || backup_status=$?
 fi
 
 if [ "$backup_status" -eq 0 ]; then
