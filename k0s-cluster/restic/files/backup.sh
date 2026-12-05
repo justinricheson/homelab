@@ -27,6 +27,19 @@ if [ "$backup_status" -eq 0 ]; then
 fi
 
 if [ "$backup_status" -eq 0 ]; then
+  # Group by source path so snapshots from older pod-specific hosts share retention.
+  restic forget --group-by paths \
+    --keep-daily 30 \
+    --keep-weekly 52 \
+    --keep-monthly 60 || backup_status=$?
+fi
+
+# Prune weekly because it takes an exclusive repository lock and can be lengthy.
+if [ "$backup_status" -eq 0 ] && [ "$(date -u +%u)" -eq 7 ]; then
+  restic prune || backup_status=$?
+fi
+
+if [ "$backup_status" -eq 0 ]; then
   publish_status success
 else
   publish_status failure
