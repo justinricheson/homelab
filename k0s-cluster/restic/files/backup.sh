@@ -2,6 +2,16 @@
 
 set -u
 
+force_prune="${FORCE_PRUNE:-false}"
+case "$force_prune" in
+  true|1|yes) force_prune=1 ;;
+  false|0|no) force_prune=0 ;;
+  *)
+    echo "ERROR: FORCE_PRUNE must be true or false." >&2
+    exit 2
+    ;;
+esac
+
 publish_status() {
   status="$1"
   timestamp="$(date -u +%FT%TZ)"
@@ -34,8 +44,10 @@ if [ "$backup_status" -eq 0 ]; then
     --keep-monthly 60 || backup_status=$?
 fi
 
-# Prune weekly because it takes an exclusive repository lock and can be lengthy.
-if [ "$backup_status" -eq 0 ] && [ "$(date -u +%u)" -eq 7 ]; then
+# Prune weekly by default; FORCE_PRUNE=true requests a one-off prune.
+if [ "$backup_status" -eq 0 ] \
+  && { [ "$force_prune" -eq 1 ] || [ "$(date -u +%u)" -eq 7 ]; }; then
+  echo "Pruning Restic repository"
   restic prune || backup_status=$?
 fi
 
