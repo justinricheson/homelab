@@ -13,8 +13,8 @@ k0s_apply_env_secret device-backups nas-readwrite-auth \
   username nas-readwrite-username \
   password nas-readwrite-password
 k0s_apply_env_secret device-backups udm-se-auth \
-  username unifi-username \
-  password unifi-password
+  username common-username \
+  password common-password
 
 echo -e "\n\nInstalling device-backups"
 echo -e "=========================================================================================="
