@@ -7,7 +7,7 @@ metadata:
 data:
   config.yaml: |-
     dnsSettings:
-      dnsServerDomain: "dns.home.justinricheson.com"
+      dnsServerDomain: "dns.{{ .Values.cluster.homeDomain }}"
       recursion: AllowOnlyForPrivateNetworks
       dnssecValidation: true
       forwarders:
@@ -32,24 +32,24 @@ data:
         - "::/0"
 
     zones:
-      - zone: "home.justinricheson.com"
+      - zone: "{{ .Values.cluster.homeDomain }}"
         type: "Primary"
 
     records:
-      - domain: "home.justinricheson.com"
+      - domain: "{{ .Values.cluster.homeDomain }}"
         type: "A"
         ttl: 3600
-        ipAddress: "10.10.0.10"
+        ipAddress: {{ .Values.cluster.traefikIp | quote }}
 
-      - domain: "*.home.justinricheson.com"
+      - domain: "*.{{ .Values.cluster.homeDomain }}"
         type: "A"
         ttl: 3600
-        ipAddress: "10.10.0.10"
+        ipAddress: {{ .Values.cluster.traefikIp | quote }}
 
-      - domain: "mqtt.home.justinricheson.com"
+      - domain: "mqtt.{{ .Values.cluster.homeDomain }}"
         type: "A"
         ttl: 3600
-        ipAddress: "10.10.0.12"
+        ipAddress: {{ .Values.cluster.mqttIp | quote }}
 
     apps:
       - name: "Query Logs (Sqlite)"

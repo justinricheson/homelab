@@ -3,6 +3,7 @@
 set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$DIR/../cluster-params.sh"
 source "$DIR/../scripts/secrets.sh"
 k0s_secrets_init
 
@@ -15,6 +16,8 @@ helm upgrade mosquitto "$DIR" \
   --values "$DIR/values.yaml" \
   --set deployment.image.tag="$VERSION_MOSQUITTO_IMG" \
   --set deployment.utilityImage.tag="$VERSION_UTILITY_IMG" \
+  --set-string service.ip="$IP_MQTT" \
+  --set-string cert.dnsName="$DOMAIN_WILDCARD" \
   --namespace mosquitto \
   --create-namespace \
   --install

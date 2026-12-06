@@ -2,7 +2,7 @@ app:
   name: frigate-ui
 
 cert:
-  dnsName: "*.home.justinricheson.com"
+  dnsName: ""
 
 ingress:
   dnsName: nvr.home.justinricheson.com

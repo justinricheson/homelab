@@ -6,7 +6,6 @@ backup:
     repository: restic/restic
     tag: "latest"
   schedule: "0 4 * * *"
-  timeZone: America/Chicago
   sourcePath: /source
   repository: s3:s3.amazonaws.com/nas-backup-790055257995-us-east-1-an/restic
   region: us-east-1
@@ -15,10 +14,7 @@ mqtt:
   image:
     repository: eclipse-mosquitto
     tag: "latest"
-  host: mosquitto.mosquitto.svc.cluster.local
-  port: 1883
   topic: nas/restic/status
 
 nas:
-  share: //10.10.0.50/backup
   capacity: 1Gi # Static SMB PV/PVC matching only; not a NAS quota.

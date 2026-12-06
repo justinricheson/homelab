@@ -3,6 +3,7 @@
 set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$DIR/../cluster-params.sh"
 
 VERSION_FRIGATE_HELM=7.8.0 # https://frigate.video - helm search repo blakeblackshear/frigate --versions | grep -v 'alpha\|beta\|rc' | head -5
 VERSION_FRIGATE_IMG=0.18.2 # https://frigate.video - curl -s "https://api.github.com/repos/blakeblackshear/frigate/releases/latest" | jq -r '.tag_name' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -5
@@ -32,6 +33,7 @@ echo -e "\n\nInstalling frigate-post"
 echo -e "=========================================================================================="
 helm upgrade frigate-post "$DIR/post" \
   --values "$DIR/post/values.yaml" \
+  --set-string cert.dnsName="$DOMAIN_WILDCARD" \
   --namespace frigate \
   --create-namespace \
   --install

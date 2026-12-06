@@ -1,5 +1,4 @@
 defaultBackupStore:
-  backupTarget: "cifs://10.10.0.50/backup/devices/longhorn-system"
   backupTargetCredentialSecret: cifs-secret
   pollInterval: 300
 

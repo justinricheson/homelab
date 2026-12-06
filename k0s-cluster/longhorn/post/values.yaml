@@ -2,13 +2,13 @@ app:
   name: longhorn-ui
 
 cert:
-  dnsName: "*.home.justinricheson.com"
+  dnsName: ""
 
 ingress:
   dnsName: storage.home.justinricheson.com
 
 target:
-  url: cifs://10.10.0.50/backup/devices/longhorn
+  url: ""
 
 systemBackup:
   cron: "0 4 * * *"

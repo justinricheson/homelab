@@ -2,7 +2,7 @@ app:
   name: zigbee2mqtt
 
 cert:
-  dnsName: "*.home.justinricheson.com"
+  dnsName: ""
 
 ingress:
   dnsName: zigbee.home.justinricheson.com
@@ -11,9 +11,6 @@ deployment:
   image:
     repository: koenkk/zigbee2mqtt
     tag: latest
-
-  mqtt:
-    server: mqtt://mosquitto.mosquitto.svc.cluster.local:1883
 
 volumes:
   size: 1Gi

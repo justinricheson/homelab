@@ -2,13 +2,13 @@ app:
   name: technitium-dns
 
 cert:
-  dnsName: "*.home.justinricheson.com"
+  dnsName: ""
 
 ingress:
   dnsName: dns.home.justinricheson.com
 
 service:
-  ip: 10.10.0.11
+  ip: ""
 
 deployment:
   image:

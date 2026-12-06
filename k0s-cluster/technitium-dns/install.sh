@@ -3,6 +3,7 @@
 set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$DIR/../cluster-params.sh"
 source "$DIR/../scripts/secrets.sh"
 k0s_secrets_init
 k0s_apply_env_secret technitium-dns technitium-dns-auth \
@@ -18,6 +19,8 @@ echo -e "=======================================================================
 helm upgrade technitium-dns "$DIR" \
   --values "$DIR/values.yaml" \
   --set deployment.image.tag=$VERSION_TECHNITIUM_IMG \
+  --set-string service.ip="$IP_DNS" \
+  --set-string cert.dnsName="$DOMAIN_WILDCARD" \
   --namespace technitium-dns \
   --create-namespace \
   --install
@@ -27,6 +30,9 @@ echo -e "=======================================================================
 helm upgrade technitium-dns-post "$DIR/post" \
   --values "$DIR/post/values.yaml" \
   --set job.image.tag=$VERSION_TECHNITIUM_CONFIG_IMG \
+  --set-string cluster.homeDomain="$DOMAIN_HOME" \
+  --set-string cluster.traefikIp="$IP_PROXY" \
+  --set-string cluster.mqttIp="$IP_MQTT" \
   --namespace technitium-dns \
   --create-namespace \
   --install

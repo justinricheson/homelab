@@ -3,6 +3,7 @@
 set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$DIR/../cluster-params.sh"
 source "$DIR/../scripts/secrets.sh"
 k0s_secrets_init
 
@@ -14,6 +15,7 @@ echo -e "\n\nInstalling traefik-prep"
 echo -e "=========================================================================================="
 helm upgrade traefik-prep "$DIR/prep" \
   --values "$DIR/prep/values.yaml" \
+  --set-string dnsName="$DOMAIN_HOME" \
   --namespace traefik \
   --create-namespace \
   --install
@@ -24,6 +26,8 @@ echo -e "=======================================================================
 helm upgrade traefik traefik/traefik \
   --version $VERSION_TRAEFIK_HELM \
   --values "$DIR/values.yaml" \
+  --set-string service.loadBalancerIP="$IP_PROXY" \
+  --set-string ingressRoute.dashboard.matchRule="Host(\`$DOMAIN_HOME\`)" \
   --namespace traefik \
   --create-namespace \
   --install
@@ -34,6 +38,9 @@ echo -e "\n\nInstalling traefik-post"
 echo -e "=========================================================================================="
 helm upgrade traefik-post "$DIR/post" \
   --values "$DIR/post/values.yaml" \
+  --set-string "uis[0].service.host=$IP_NAS" \
+  --set-string "uis[1].service.host=$IP_CAM_GARAGE" \
+  --set-string "uis[2].service.host=$IP_CAM_DOORBELL" \
   --namespace traefik \
   --create-namespace \
   --install

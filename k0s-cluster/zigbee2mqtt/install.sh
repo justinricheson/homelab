@@ -3,6 +3,7 @@
 set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$DIR/../cluster-params.sh"
 source "$DIR/../scripts/secrets.sh"
 k0s_secrets_init
 k0s_apply_env_secret zigbee2mqtt zigbee2mqtt-mqtt-auth \
@@ -16,6 +17,9 @@ echo -e "=======================================================================
 helm upgrade zigbee2mqtt "$DIR" \
   --values "$DIR/values.yaml" \
   --set deployment.image.tag=$VERSION_ZIGBEE2MQTT_IMG \
+  --set-string cert.dnsName="$DOMAIN_WILDCARD" \
+  --set-string timeZone="$TIMEZONE" \
+  --set-string mqtt.server="$MQTT_URI" \
   --namespace zigbee2mqtt \
   --create-namespace \
   --install

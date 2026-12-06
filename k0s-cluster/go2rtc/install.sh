@@ -3,6 +3,7 @@
 set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$DIR/../cluster-params.sh"
 source "$DIR/../scripts/secrets.sh"
 k0s_secrets_init
 k0s_apply_env_secret go2rtc go2rtc-camera-credentials \
@@ -16,6 +17,9 @@ echo -e "=======================================================================
 helm upgrade go2rtc "$DIR" \
   --values "$DIR/values.yaml" \
   --set deployment.image.tag=$VERSION_GO2RTC_IMG \
+  --set-string cert.dnsName="$DOMAIN_WILDCARD" \
+  --set-string config.cams.doorbell.ip="$IP_CAM_DOORBELL" \
+  --set-string config.cams.garage.ip="$IP_CAM_GARAGE" \
   --namespace go2rtc \
   --create-namespace \
   --install

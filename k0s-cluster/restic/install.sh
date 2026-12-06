@@ -3,6 +3,7 @@
 set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$DIR/../cluster-params.sh"
 source "$DIR/../scripts/secrets.sh"
 k0s_secrets_init
 
@@ -34,6 +35,10 @@ echo -e "\n\nInstalling restic"
 echo -e "=========================================================================================="
 helm upgrade restic "$DIR" \
   --values "$DIR/values.yaml" \
+  --set-string backup.timeZone="$TIMEZONE" \
+  --set-string mqtt.host="$MQTT_HOST" \
+  --set mqtt.port="$MQTT_PORT" \
+  --set-string nas.share="$NAS_SHARE_BACKUP_SMB_URI" \
   --set backup.image.tag="$VERSION_RESTIC_IMG" \
   --set mqtt.image.tag="$VERSION_MOSQUITTO_IMG" \
   --namespace restic \

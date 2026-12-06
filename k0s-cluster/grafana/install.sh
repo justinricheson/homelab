@@ -3,6 +3,7 @@
 set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$DIR/../cluster-params.sh"
 source "$DIR/../scripts/secrets.sh"
 k0s_secrets_init
 
@@ -38,6 +39,7 @@ echo -e "\n\nInstalling grafana-post"
 echo -e "=========================================================================================="
 helm upgrade grafana-post "$DIR/post" \
   --values "$DIR/post/values.yaml" \
+  --set-string cert.dnsName="$DOMAIN_WILDCARD" \
   --namespace grafana \
   --create-namespace \
   --install

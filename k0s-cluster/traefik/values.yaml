@@ -26,7 +26,7 @@ ingressClass:
 ingressRoute:
   dashboard:
     enabled: true
-    matchRule: Host(`home.justinricheson.com`)
+    matchRule: ""
     entryPoints:
       - websecure
     middlewares:
@@ -36,7 +36,7 @@ ingressRoute:
 
 service:
   type: LoadBalancer
-  loadBalancerIP: 10.10.0.10
+  loadBalancerIP: ""
   annotations:
     metallb.universe.tf/address-pool: default-pool
 

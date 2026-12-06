@@ -3,6 +3,7 @@
 set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$DIR/../cluster-params.sh"
 
 VERSION_HA_HELM=0.3.89 # https://github.com/pajikos/home-assistant-helm-chart - helm search repo pajikos/home-assistant --versions | grep -v 'alpha\|beta\|rc' | head -5
 
@@ -12,6 +13,7 @@ echo -e "\n\nInstalling home-assistant-prep"
 echo -e "=========================================================================================="
 helm upgrade home-assistant-prep "$DIR/prep" \
   --values "$DIR/prep/values.yaml" \
+  --set-string cert.dnsName="$DOMAIN_WILDCARD" \
   --namespace home-assistant \
   --create-namespace \
   --install

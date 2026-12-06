@@ -1,2 +1,1 @@
-ipAddressPool:
-  ipRange: 10.10.0.10-10.10.0.19
+# Address pool range is supplied from cluster-params.sh by install.sh.

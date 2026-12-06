@@ -2,4 +2,4 @@ app:
   name: home-assistant
 
 cert:
-  dnsName: "*.home.justinricheson.com"
+  dnsName: ""

@@ -3,13 +3,10 @@ app:
 
 backup:
   schedule: "0 3 * * *"
-  timeZone: America/Chicago
   image:
     repository: python
 
   mqtt:
-    host: mosquitto.mosquitto.svc.cluster.local
-    port: 1883
     topicPrefix: device-backups
     image:
       repository: eclipse-mosquitto
@@ -24,7 +21,6 @@ devices:
         - username
         - password
     values:
-      host: 10.10.0.1
       site: default
       verifyTls: false
       retentionDays: 30
@@ -37,5 +33,4 @@ devices:
       failureLookbackHours: 48
 
 nas:
-  share: //10.10.0.50/backup
   capacity: 1Gi # Static SMB PV/PVC matching only; not a NAS quota.

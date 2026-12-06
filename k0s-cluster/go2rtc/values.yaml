@@ -2,7 +2,7 @@ app:
   name: go2rtc
 
 cert:
-  dnsName: "*.home.justinricheson.com"
+  dnsName: ""
 
 ingress:
   dnsName: cams.home.justinricheson.com
@@ -15,6 +15,6 @@ deployment:
 config:
   cams:
     doorbell:
-      ip: 10.10.0.100
+      ip: ""
     garage:
-      ip: 10.20.0.100
+      ip: ""

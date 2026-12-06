@@ -10,7 +10,7 @@ deployment:
     tag: "latest"
 
 service:
-  ip: 10.10.0.12
+  ip: ""
 
 cert:
-  dnsName: "*.home.justinricheson.com"
+  dnsName: ""

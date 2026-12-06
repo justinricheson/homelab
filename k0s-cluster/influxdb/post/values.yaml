@@ -2,7 +2,7 @@ app:
   name: influxdb-post
 
 cert:
-  dnsName: "*.home.justinricheson.com"
+  dnsName: ""
 
 ingress:
   dnsName: influxdb.home.justinricheson.com

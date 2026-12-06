@@ -4,17 +4,17 @@ uis:
     ingress:
       dnsName: nas.home.justinricheson.com
     service:
-      host: 10.10.0.50
+      host: ""
       port: 8000
   - name: cam-garage
     ingress:
       dnsName: garage.cams.home.justinricheson.com
     service:
-      host: 10.20.0.100
+      host: ""
       port: 80
   - name: cam-doorbell
     ingress:
       dnsName: doorbell.cams.home.justinricheson.com
     service:
-      host: 10.10.0.100
+      host: ""
       port: 80

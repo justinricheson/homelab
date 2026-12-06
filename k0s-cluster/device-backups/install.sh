@@ -3,6 +3,7 @@
 set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$DIR/../cluster-params.sh"
 source "$DIR/../scripts/secrets.sh"
 k0s_secrets_init
 
@@ -22,6 +23,11 @@ helm upgrade device-backups "$DIR" \
   --values "$DIR/values.yaml" \
   --set backup.image.tag="$VERSION_DEVICE_BACKUPS_PYTHON_IMG" \
   --set backup.mqtt.image.tag="$VERSION_DEVICE_BACKUPS_MOSQUITTO_IMG" \
+  --set-string backup.timeZone="$TIMEZONE" \
+  --set-string backup.mqtt.host="$MQTT_HOST" \
+  --set backup.mqtt.port="$MQTT_PORT" \
+  --set-string devices.udm-se.values.host="$IP_GATEWAY" \
+  --set-string nas.share="$NAS_SHARE_BACKUP_SMB_URI" \
   --namespace device-backups \
   --create-namespace \
   --install
