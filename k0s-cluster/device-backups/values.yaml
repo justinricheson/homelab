@@ -29,6 +29,12 @@ devices:
       verifyTls: false
       retentionDays: 30
       keepNewest: 3
+  longhorn:
+    script: longhorn-status.py
+    values:
+      storageClass: longhorn-nas-backup
+      recurringJob: nas-backup
+      failureLookbackHours: 48
 
 nas:
   share: //10.10.0.50/backup

@@ -17,6 +17,7 @@ spec:
       template:
         spec:
           automountServiceAccountToken: false
+          serviceAccountName: device-backups
           restartPolicy: Never
           securityContext:
             runAsNonRoot: true
@@ -55,6 +56,9 @@ spec:
                   readOnly: true
                 - name: device-secrets
                   mountPath: /secrets
+                  readOnly: true
+                - name: service-account
+                  mountPath: /var/run/secrets/kubernetes.io/serviceaccount
                   readOnly: true
                 - name: status
                   mountPath: /status
@@ -115,6 +119,7 @@ spec:
               projected:
                 sources:
 {{ range $deviceName, $device := .Values.devices }}
+{{ if $device.secret }}
                   - secret:
                       name: {{ $device.secret.name }}
                       items:
@@ -123,6 +128,19 @@ spec:
                           path: {{ printf "%s/%s" $deviceName $key | quote }}
 {{ end }}
 {{ end }}
+{{ end }}
+            - name: service-account
+              projected:
+                defaultMode: 0444
+                sources:
+                  - serviceAccountToken:
+                      expirationSeconds: 3600
+                      path: token
+                  - configMap:
+                      name: kube-root-ca.crt
+                      items:
+                        - key: ca.crt
+                          path: ca.crt
             - name: status
               emptyDir: {}
             - name: tmp
