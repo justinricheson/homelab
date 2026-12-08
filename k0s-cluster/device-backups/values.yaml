@@ -25,6 +25,18 @@ devices:
       verifyTls: false
       retentionDays: 30
       keepNewest: 3
+  cam-garage:
+    script: dahua-config.py
+    secret:
+      name: garage-camera-auth
+      keys:
+        - username
+        - password
+    values:
+      host: ""
+      port: 80
+      retentionDays: 30
+      keepNewest: 3
   longhorn:
     script: longhorn-status.py
     values:

@@ -16,6 +16,9 @@ k0s_apply_env_secret device-backups nas-readwrite-auth \
 k0s_apply_env_secret device-backups udm-se-auth \
   username common-username \
   password common-password
+k0s_apply_env_secret device-backups garage-camera-auth \
+  username common-username \
+  password common-password
 
 echo -e "\n\nInstalling device-backups"
 echo -e "=========================================================================================="
@@ -27,6 +30,7 @@ helm upgrade device-backups "$DIR" \
   --set-string backup.mqtt.host="$MQTT_HOST" \
   --set backup.mqtt.port="$MQTT_PORT" \
   --set-string devices.udm-se.values.host="$IP_GATEWAY" \
+  --set-string devices.cam-garage.values.host="$IP_CAM_GARAGE" \
   --set-string nas.share="$NAS_SHARE_BACKUP_SMB_URI" \
   --namespace device-backups \
   --create-namespace \
