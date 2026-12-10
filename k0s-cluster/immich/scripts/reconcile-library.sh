@@ -13,8 +13,13 @@ IMMICH_EMAIL="${COMMON_USERNAME}@${DOMAIN_HOME}"
 IMMICH_API_URL="https://photos.${DOMAIN_HOME}/api"
 LIBRARY_NAME="NAS Photos"
 LIBRARY_IMPORT_PATHS='["/external"]'
-LIBRARY_EXCLUSION_PATTERNS='["**/@eaDir/**","**/._*","**/#recycle/**","**/#snapshot/**","**/.stversions/**","**/.stfolder/**","/external/misc/**","**/yearly/[0-1][0-9][0-9][0-9]/**","**/yearly/200[0-9]/**","**/yearly/2010/**"]'
+LIBRARY_EXCLUSION_PATTERNS="$(kubectl get configmap immich-external-library-config --namespace immich -o jsonpath='{.data.exclusionPatterns}')"
 ACCESS_TOKEN=""
+
+if ! jq -e 'type == "array" and all(.[]; type == "string")' <<< "$LIBRARY_EXCLUSION_PATTERNS" >/dev/null; then
+  echo "ERROR: Immich external library exclusionPatterns must be a JSON array of strings." >&2
+  exit 1
+fi
 
 case "$COMMON_USERNAME$COMMON_PASSWORD" in
   *$'\n'*|*$'\r'*)
@@ -33,22 +38,34 @@ json_string() {
 }
 
 api_request() {
-  local method="$1" path="$2" payload="${3:-}" response
+  local method="$1" path="$2" payload="${3:-}" response auth_config
   local -a curl_args
 
   curl_args=(--silent --show-error --connect-timeout 5 --max-time 60 \
     --request "$method" --write-out $'\n%{http_code}')
   if [[ -n "$ACCESS_TOKEN" ]]; then
-    curl_args+=(--config <(printf 'header = "Authorization: Bearer %s"\n' "$ACCESS_TOKEN"))
+    auth_config="header = \"Authorization: Bearer ${ACCESS_TOKEN}\""
   fi
 
   if [[ "$method" == GET || -z "$payload" ]]; then
-    if ! response="$(curl "${curl_args[@]}" "${IMMICH_API_URL}${path}")"; then
+    if [[ -n "$ACCESS_TOKEN" ]]; then
+      if ! response="$(printf '%s\n' "$auth_config" | curl --config - "${curl_args[@]}" "${IMMICH_API_URL}${path}")"; then
+        echo "ERROR: Could not contact the Immich API at ${path}." >&2
+        return 1
+      fi
+    elif ! response="$(curl "${curl_args[@]}" "${IMMICH_API_URL}${path}")"; then
       echo "ERROR: Could not contact the Immich API at ${path}." >&2
       return 1
     fi
   else
-    if ! response="$(printf '%s' "$payload" | curl "${curl_args[@]}" \
+    if [[ -n "$ACCESS_TOKEN" ]]; then
+      if ! response="$(printf '%s\n' "$auth_config" | curl --config - "${curl_args[@]}" \
+        --header 'Content-Type: application/json' --data-binary @/dev/fd/3 \
+        3<<<"$payload" "${IMMICH_API_URL}${path}")"; then
+        echo "ERROR: Could not contact the Immich API at ${path}." >&2
+        return 1
+      fi
+    elif ! response="$(printf '%s' "$payload" | curl "${curl_args[@]}" \
       --header 'Content-Type: application/json' --data-binary @- \
       "${IMMICH_API_URL}${path}")"; then
       echo "ERROR: Could not contact the Immich API at ${path}." >&2

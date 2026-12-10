@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: immich-external-library-config
+  namespace: {{ .Release.Namespace }}
+data:
+  exclusionPatterns: {{ .Values.externalLibrary.exclusionPatterns | toJson | quote }}
