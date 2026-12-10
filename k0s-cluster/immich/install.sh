@@ -56,3 +56,4 @@ if [[ "$IMMICH_SERVER_EXISTS" -eq 1 ]]; then
     >/dev/null
 fi
 kubectl rollout status deployment/immich-server --namespace immich --timeout=300s
+k0s_run_installer "$DIR/scripts/reconcile-library.sh"
