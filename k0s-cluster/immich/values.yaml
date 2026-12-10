@@ -1,0 +1,57 @@
+immich:
+  persistence:
+    library:
+      existingClaim: immich-library
+
+valkey:
+  enabled: true
+  controllers:
+    main:
+      containers:
+        main:
+          image:
+            # Match the versioned Immich release compose file.
+            # https://github.com/immich-app/immich/blob/v3.4.2/docker/docker-compose.yml
+            tag: 9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
+
+server:
+  controllers:
+    main:
+      strategy: Recreate
+      containers:
+        main:
+          env:
+            DB_HOSTNAME: immich-postgres
+            DB_USERNAME:
+              valueFrom:
+                secretKeyRef:
+                  name: immich-db-auth
+                  key: username
+            DB_DATABASE_NAME: immich
+            DB_PASSWORD:
+              valueFrom:
+                secretKeyRef:
+                  name: immich-db-auth
+                  key: password
+  ingress:
+    main:
+      enabled: true
+      className: traefik
+      hosts:
+        - host: photos.home.justinricheson.com
+          paths:
+            - path: /
+              service:
+                identifier: main
+      tls:
+        - hosts:
+            - photos.home.justinricheson.com
+          secretName: wildcard-tls
+  persistence:
+    external:
+      type: persistentVolumeClaim
+      existingClaim: immich-nas
+      globalMounts:
+        - path: /external
+          readOnly: true
+

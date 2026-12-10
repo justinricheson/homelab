@@ -1,0 +1,46 @@
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: immich-nas
+spec:
+  # SMB CSI requires a declared capacity; it does not limit the NAS share size.
+  capacity:
+    storage: {{ .Values.nas.capacity }}
+  accessModes:
+    - ReadOnlyMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions:
+    - dir_mode=0555
+    - file_mode=0444
+    - vers=3.0
+    - ro
+  csi:
+    driver: smb.csi.k8s.io
+    readOnly: true
+    volumeHandle: immich-nas
+    volumeAttributes:
+      source: {{ .Values.nas.share | quote }}
+      subDir: {{ .Values.nas.subDir | quote }}
+    nodeStageSecretRef:
+      name: nas-readonly-auth
+      namespace: {{ .Release.Namespace }}
+  claimRef:
+    name: immich-nas
+    namespace: {{ .Release.Namespace }}
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: immich-nas
+  namespace: {{ .Release.Namespace }}
+spec:
+  accessModes:
+    - ReadOnlyMany
+  storageClassName: ""
+  volumeName: immich-nas
+  resources:
+    requests:
+      storage: {{ .Values.nas.capacity }}

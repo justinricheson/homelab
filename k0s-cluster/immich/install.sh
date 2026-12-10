@@ -1,0 +1,58 @@
+#!/bin/bash
+
+set -e
+
+DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$DIR/../cluster-params.sh"
+source "$DIR/../scripts/secrets.sh"
+k0s_secrets_init
+
+VERSION_IMMICH_HELM=0.13.4 # https://github.com/immich-app/immich-charts/releases
+VERSION_IMMICH_IMG=v3.4.2  # https://github.com/immich-app/immich/releases
+
+k0s_apply_env_secret immich immich-db-auth \
+  username common-username \
+  password common-password
+k0s_apply_env_secret immich nas-readonly-auth \
+  username nas-readonly-username \
+  password nas-readonly-password
+
+echo -e "\n\nInstalling immich-prep"
+echo -e "=========================================================================================="
+helm upgrade immich-prep "$DIR/prep" \
+  --values "$DIR/prep/values.yaml" \
+  --set-string nas.share="$NAS_SHARE_BACKUP_SMB_URI" \
+  --set-string cert.dnsName="$DOMAIN_WILDCARD" \
+  --namespace immich \
+  --create-namespace \
+  --install
+
+k0s_run_installer "$DIR/scripts/reconcile-db-user.sh"
+
+IMMICH_SERVER_EXISTS=0
+if kubectl get deployment immich-server --namespace immich >/dev/null 2>&1; then
+  IMMICH_SERVER_EXISTS=1
+fi
+
+echo -e "\n\nInstalling immich"
+echo -e "=========================================================================================="
+HELM_DOCKER_CONFIG="$(mktemp -d)"
+trap 'rm -rf "$HELM_DOCKER_CONFIG"' EXIT
+DOCKER_CONFIG="$HELM_DOCKER_CONFIG" helm upgrade immich oci://ghcr.io/immich-app/immich-charts/immich \
+  --version "$VERSION_IMMICH_HELM" \
+  --values "$DIR/values.yaml" \
+  --set-string controllers.main.containers.main.image.tag="$VERSION_IMMICH_IMG" \
+  --namespace immich \
+  --create-namespace \
+  --install
+
+# Secret values do not change Helm's pod template. The Secret resource version
+# triggers a server rollout only when its credentials change.
+if [[ "$IMMICH_SERVER_EXISTS" -eq 1 ]]; then
+  DB_SECRET_VERSION="$(kubectl get secret immich-db-auth --namespace immich \
+    -o jsonpath='{.metadata.resourceVersion}')"
+  kubectl patch deployment immich-server --namespace immich --type=merge \
+    -p "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"homelab.justinricheson.com/immich-db-secret-version\":\"$DB_SECRET_VERSION\"}}}}}" \
+    >/dev/null
+fi
+kubectl rollout status deployment/immich-server --namespace immich --timeout=300s

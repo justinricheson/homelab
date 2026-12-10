@@ -29,10 +29,6 @@ k0s_run_installer "$DIR/influxdb/install.sh"
 
 k0s_run_installer "$DIR/telegraf/install.sh"
 
-k0s_run_installer "$DIR/restic/install.sh"
-
-k0s_run_installer "$DIR/device-backups/install.sh"
-
 k0s_run_installer "$DIR/grafana/install.sh"
 
 k0s_run_installer "$DIR/zigbee2mqtt/install.sh"
@@ -44,3 +40,9 @@ k0s_run_installer "$DIR/frigate/install.sh"
 k0s_run_installer "$DIR/home-assistant/install.sh"
 
 k0s_run_installer "$DIR/tailscale/install.sh"
+
+k0s_run_installer "$DIR/immich/install.sh"
+
+k0s_run_installer "$DIR/restic/install.sh"
+
+k0s_run_installer "$DIR/device-backups/install.sh"
