@@ -1,4 +1,10 @@
 immich:
+  configuration:
+    backup:
+      database:
+        enabled: false
+    ffmpeg:
+      transcode: disabled
   persistence:
     library:
       existingClaim: immich-library

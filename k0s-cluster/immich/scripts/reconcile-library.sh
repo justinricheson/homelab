@@ -76,12 +76,33 @@ api_request() {
   API_STATUS="${response##*$'\n'}"
   API_BODY="${response%$'\n'*}"
   if [[ ! "$API_STATUS" =~ ^2[0-9][0-9]$ ]]; then
+    if [[ "$method" == GET && "$path" == /server/config && "$API_STATUS" == 503 ]]; then
+      return 1
+    fi
     echo "ERROR: Immich API request ${method} ${path} failed with HTTP ${API_STATUS}." >&2
     return 1
   fi
 }
 
-api_request GET /server/config
+wait_for_server_config() {
+  local attempt
+  for attempt in {1..30}; do
+    if api_request GET /server/config; then
+      return 0
+    fi
+    if [[ "${API_STATUS:-}" != 503 ]]; then
+      return 1
+    fi
+    if [[ "$attempt" -lt 30 ]]; then
+      echo "Immich API is starting (HTTP 503); retrying in 2 seconds..."
+      sleep 2
+    fi
+  done
+  echo "ERROR: Immich API did not become ready after 60 seconds." >&2
+  return 1
+}
+
+wait_for_server_config
 if [[ "$(jq -r '.isInitialized // false' <<< "$API_BODY")" != true ]]; then
   SIGNUP_EMAIL="$(json_string "$IMMICH_EMAIL")"
   SIGNUP_NAME="$(json_string "$COMMON_USERNAME")"
