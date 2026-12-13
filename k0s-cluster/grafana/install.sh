@@ -7,7 +7,7 @@ source "$DIR/../cluster-params.sh"
 source "$DIR/../scripts/secrets.sh"
 k0s_secrets_init
 
-VERSION_GRAFANA_HELM=14.0.1 # https://github.com/grafana-community/helm-charts - helm search repo grafana-community/grafana --versions | head -5
+VERSION_GRAFANA_HELM=15.0.0 # https://github.com/grafana-community/helm-charts - helm search repo grafana-community/grafana --versions | head -5
 
 helm repo add grafana-community https://grafana-community.github.io/helm-charts
 
