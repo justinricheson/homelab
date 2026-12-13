@@ -8,6 +8,7 @@ defaultSettings:
   defaultDataLocality: "disabled"
   allowRecurringJobWhileVolumeDetached: true
   concurrentAutomaticEngineUpgradePerNodeLimit: 1
+  nodeDrainPolicy: allow-if-replica-is-stopped
 
 persistence:
   defaultClassReplicaCount: 2
