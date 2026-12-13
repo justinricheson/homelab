@@ -10,7 +10,7 @@ k0s_apply_env_secret zigbee2mqtt zigbee2mqtt-mqtt-auth \
   username mqtt-username \
   password mqtt-password
 
-VERSION_ZIGBEE2MQTT_IMG=2.14.2 # https://www.zigbee2mqtt.io - curl -s "https://hub.docker.com/v2/repositories/koenkk/zigbee2mqtt/tags/?page_size=100" | jq -r '.results[].name' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -5
+VERSION_ZIGBEE2MQTT_IMG=2.14.4 # https://www.zigbee2mqtt.io - curl -s "https://hub.docker.com/v2/repositories/koenkk/zigbee2mqtt/tags/?page_size=100" | jq -r '.results[].name' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -5
 
 echo -e "\n\nInstalling zigbee2mqtt"
 echo -e "=========================================================================================="

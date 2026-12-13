@@ -9,7 +9,7 @@ k0s_secrets_init
 
 VERSION_SMB_CSI_HELM=1.20.4  # https://github.com/kubernetes-csi/csi-driver-smb - helm search repo csi-driver-smb/csi-driver-smb --versions | head -5
 VERSION_RESTIC_IMG=0.20.0    # https://hub.docker.com/r/restic/restic/tags
-VERSION_MOSQUITTO_IMG=2.0.23 # https://hub.docker.com/_/eclipse-mosquitto/tags
+VERSION_MOSQUITTO_IMG=2.1.4-alpine # https://hub.docker.com/_/eclipse-mosquitto/tags
 
 k0s_apply_env_secret restic nas-readonly-auth \
   username nas-readonly-username \

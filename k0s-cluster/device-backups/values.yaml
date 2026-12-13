@@ -10,7 +10,7 @@ backup:
     topicPrefix: device-backups
     image:
       repository: eclipse-mosquitto
-      tag: "2.0.23"
+      tag: "2.1.4-alpine"
 
 devices:
   udm-se:

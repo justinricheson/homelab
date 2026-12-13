@@ -7,8 +7,8 @@ source "$DIR/../cluster-params.sh"
 source "$DIR/../scripts/secrets.sh"
 k0s_secrets_init
 
-VERSION_DEVICE_BACKUPS_PYTHON_IMG=3.14.10-slim-bookworm # https://hub.docker.com/_/python/tags?name=slim-bookworm
-VERSION_DEVICE_BACKUPS_MOSQUITTO_IMG=2.0.23 # https://hub.docker.com/_/eclipse-mosquitto/tags
+VERSION_DEVICE_BACKUPS_PYTHON_IMG=3.15.3-slim-bookworm # https://hub.docker.com/_/python/tags?name=slim-bookworm
+VERSION_DEVICE_BACKUPS_MOSQUITTO_IMG=2.1.4-alpine # https://hub.docker.com/_/eclipse-mosquitto/tags
 
 k0s_apply_env_secret device-backups nas-readwrite-auth \
   username nas-readwrite-username \

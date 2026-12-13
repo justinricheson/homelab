@@ -8,7 +8,7 @@ source "$DIR/../scripts/secrets.sh"
 k0s_secrets_init
 
 VERSION_INFLUXDB_HELM=2.1.2 # https://www.influxdata.com/products/influxdb - helm search repo influxdata/influxdb2 --versions | grep -v 'alpha\|beta\|rc' | head -5
-VERSION_INFLUXDB_IMG=2.9.1-alpine # https://hub.docker.com/_/influxdb - curl -s "https://hub.docker.com/v2/repositories/library/influxdb/tags?page_size=100" | jq -r '.results[].name' | grep -E '^2\.[0-9]+\.[0-9]+-alpine$' | sort -V | tail -5
+VERSION_INFLUXDB_IMG=2.10.3-alpine # https://hub.docker.com/_/influxdb - curl -s "https://hub.docker.com/v2/repositories/library/influxdb/tags?page_size=100" | jq -r '.results[].name' | grep -E '^2\.[0-9]+\.[0-9]+-alpine$' | sort -V | tail -5
 INFLUX_USERNAME="$(k0s_secret_get common-username)"
 
 helm repo add influxdata https://helm.influxdata.com

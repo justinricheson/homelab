@@ -7,7 +7,11 @@ NAMESPACE="influxdb"
 INFLUX_USERNAME="$(k0s_secret_get common-username)"
 INFLUX_PASSWORD="$(k0s_secret_get common-password)"
 
-POD=$(kubectl get pod -n "$NAMESPACE" -l app.kubernetes.io/name=influxdb2 -o jsonpath='{.items[0].metadata.name}')
+kubectl rollout status statefulset/influxdb-influxdb2 -n "$NAMESPACE" --timeout=5m
+kubectl wait --for=condition=Ready pod -l app.kubernetes.io/name=influxdb2 \
+  -n "$NAMESPACE" --timeout=5m
+POD=$(kubectl get pod -n "$NAMESPACE" -l app.kubernetes.io/name=influxdb2 \
+  --field-selector=status.phase=Running -o jsonpath='{.items[0].metadata.name}')
 
 if [ -z "$POD" ]; then
   echo "Could not find InfluxDB pod. Labels in namespace '$NAMESPACE':"

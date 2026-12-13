@@ -38,8 +38,10 @@ echo -e "\n\nInstalling immich"
 echo -e "=========================================================================================="
 HELM_DOCKER_CONFIG="$(mktemp -d)"
 trap 'rm -rf "$HELM_DOCKER_CONFIG"' EXIT
+# Remove --skip-schema-validation once the chart no longer uses external schema references.
 DOCKER_CONFIG="$HELM_DOCKER_CONFIG" helm upgrade immich oci://ghcr.io/immich-app/immich-charts/immich \
   --version "$VERSION_IMMICH_HELM" \
+  --skip-schema-validation \
   --values "$DIR/values.yaml" \
   --set-string controllers.main.containers.main.image.tag="$VERSION_IMMICH_IMG" \
   --namespace immich \
