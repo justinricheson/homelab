@@ -35,8 +35,9 @@ ingressRoute:
       secretName: traefik-tls
 
 service:
-  type: LoadBalancer
-  loadBalancerIP: ""
+  spec:
+    type: LoadBalancer
+    loadBalancerIP: ""
   annotations:
     metallb.universe.tf/address-pool: default-pool
 
