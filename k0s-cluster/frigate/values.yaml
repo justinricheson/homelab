@@ -4,8 +4,14 @@ config: |
     enabled: true
     session_length: 604800
     #reset_admin_password: true
-  mqtt:
+  tls:
     enabled: false
+  mqtt:
+    enabled: true
+    host: mosquitto.mosquitto.svc.cluster.local
+    port: 1883
+    user: "{FRIGATE_MQTT_USER}"
+    password: "{FRIGATE_MQTT_PASSWORD}"
   detectors:
     # cpu1:
     #   type: cpu
@@ -50,13 +56,9 @@ config: |
     retain:
       default: 30
   notifications:
-    enabled: true
-    email: justinricheson@icloud.com
-    cooldown: 60
+    enabled: false
   logger:
     default: info
-    logs:
-      frigate.comms.webpush: debug
   cameras:
     doorbell:
       enabled: true
@@ -73,7 +75,7 @@ config: |
       enabled: true
       webui_url: "https://garage.cams.home.justinricheson.com"
       notifications:
-        enabled: true
+        enabled: false
       objects:
         track:
           - person
@@ -121,18 +123,12 @@ extraVolumes:
     hostPath:
       path: /dev/dri
       type: Directory
-  # Patch webpush to stop duplicate notifications
-  - name: webpush-patch
-    configMap:
-      name: frigate-webpush-patch
-
 extraVolumeMounts:
   - name: dev-dri
     mountPath: /dev/dri
-  - name: webpush-patch
-    mountPath: /opt/frigate/frigate/comms/webpush.py
-    subPath: webpush.py
-    readOnly: true
+
+envFromSecrets:
+  - frigate-mqtt-auth
 
 securityContext:
   privileged: true

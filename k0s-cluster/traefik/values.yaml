@@ -52,10 +52,6 @@ metrics:
     enabled: true
 
 additionalArguments:
-  # I can't figure out any other way to get https backends working
-  # Traefik's service annotations to specify a custom ServerTransport are not working
-  - "--serversTransport.insecureSkipVerify=true"
-
   # HTTPS redirect (replaces deprecated ports.web.redirections)
   - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
   - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
