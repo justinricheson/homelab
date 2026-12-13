@@ -1,27 +1,92 @@
 ---
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
 metadata:
   name: keep-others-off-nvr-node
+  annotations:
+    policies.kyverno.io/title: Keep Non-NVR Pods off NVR Node
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: Exclude general workloads from nodes labeled role=nvr.
 spec:
-  rules:
-    - name: add-antiaffinity
-      match:
-        any:
-          - resources:
-              kinds: [Pod]
-      exclude:
-        any:
-          - resources:
-              namespaces: ["frigate", "go2rtc", "kube-system", "longhorn-system", "metallb-system"]
-      mutate:
-        patchStrategicMerge:
-          spec:
-            affinity:
-              nodeAffinity:
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  matchConditions:
+    - name: exclude-dedicated-namespaces
+      expression: >-
+        !["frigate", "go2rtc", "kube-system", "longhorn-system", "metallb-system"].exists(ns, ns == request.namespace)
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          !has(object.spec.affinity) ?
+          [JSONPatch{
+            op: "add",
+            path: "/spec/affinity",
+            value: Object.spec.affinity{
+              nodeAffinity: Object.spec.affinity.nodeAffinity{
                 requiredDuringSchedulingIgnoredDuringExecution:
-                  nodeSelectorTerms:
-                    - matchExpressions:
-                        - key: role
-                          operator: NotIn
-                          values: ["nvr"]
+                  Object.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution{
+                    nodeSelectorTerms: [Object.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms{
+                      matchExpressions: [Object.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms.matchExpressions{
+                        key: "role",
+                        operator: "NotIn",
+                        values: ["nvr"]
+                      }]
+                    }]
+                  }
+              }
+            }
+          }] :
+          !has(object.spec.affinity.nodeAffinity) ?
+          [JSONPatch{
+            op: "add",
+            path: "/spec/affinity/nodeAffinity",
+            value: Object.spec.affinity.nodeAffinity{
+              requiredDuringSchedulingIgnoredDuringExecution:
+                Object.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution{
+                  nodeSelectorTerms: [Object.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms{
+                    matchExpressions: [Object.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms.matchExpressions{
+                      key: "role",
+                      operator: "NotIn",
+                      values: ["nvr"]
+                    }]
+                  }]
+                }
+            }
+          }] :
+          !has(object.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution) ?
+          [JSONPatch{
+            op: "add",
+            path: "/spec/affinity/nodeAffinity/requiredDuringSchedulingIgnoredDuringExecution",
+            value: Object.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution{
+              nodeSelectorTerms: [Object.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms{
+                matchExpressions: [Object.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms.matchExpressions{
+                  key: "role",
+                  operator: "NotIn",
+                  values: ["nvr"]
+                }]
+              }]
+            }
+          }] :
+          [JSONPatch{
+            op: "replace",
+            path: "/spec/affinity/nodeAffinity/requiredDuringSchedulingIgnoredDuringExecution/nodeSelectorTerms",
+            value: object.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms.map(term,
+              term.?matchExpressions.orValue([]).exists(expression,
+                expression.key == "role" && expression.operator == "NotIn" && expression.values.exists(value, value == "nvr")
+              ) ? term : Object.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms{
+                matchExpressions: term.?matchExpressions.orValue([]) + [
+                  Object.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms.matchExpressions{
+                    key: "role",
+                    operator: "NotIn",
+                    values: ["nvr"]
+                  }
+                ],
+                matchFields: term.?matchFields.orValue([])
+              }
+            )
+          }]
