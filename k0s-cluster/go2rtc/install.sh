@@ -10,7 +10,7 @@ k0s_apply_env_secret go2rtc go2rtc-camera-credentials \
   CAMERA_USERNAME camera-username \
   CAMERA_PASSWORD camera-password
 
-VERSION_GO2RTC_IMG=1.9.14 # https://github.com/AlexxIT/go2rtc - curl -s "https://hub.docker.com/v2/repositories/alexxit/go2rtc/tags/?page_size=100" | jq -r '.results[].name' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -5
+VERSION_GO2RTC_IMG=1.10.0 # https://github.com/AlexxIT/go2rtc - curl -s "https://hub.docker.com/v2/repositories/alexxit/go2rtc/tags/?page_size=100" | jq -r '.results[].name' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -5
 
 echo -e "\n\nInstalling go2rtc"
 echo -e "=========================================================================================="
