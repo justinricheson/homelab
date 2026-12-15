@@ -9,6 +9,7 @@ k0s_secrets_init
 
 COMMON_USERNAME="$(k0s_secret_get common-username)"
 COMMON_PASSWORD="$(k0s_secret_get common-password)"
+COMMON_OLD_PASSWORD="$(k0s_secret_get common-password-old)"
 VIEWER_USERNAME="$(k0s_secret_get common-user-2-username)"
 VIEWER_PASSWORD="$(k0s_secret_get common-user-2-password)"
 IMMICH_EMAIL="${COMMON_USERNAME}@${DOMAIN_HOME}"
@@ -25,7 +26,7 @@ if ! jq -e 'type == "array" and all(.[]; type == "string")' <<< "$LIBRARY_EXCLUS
   exit 1
 fi
 
-case "$COMMON_USERNAME$COMMON_PASSWORD$VIEWER_USERNAME$VIEWER_PASSWORD" in
+case "$COMMON_USERNAME$COMMON_PASSWORD$COMMON_OLD_PASSWORD$VIEWER_USERNAME$VIEWER_PASSWORD" in
   *$'\n'*|*$'\r'*)
     echo "ERROR: Immich credentials must be single-line values." >&2
     exit 1
@@ -46,7 +47,7 @@ json_string() {
 }
 
 api_request() {
-  local method="$1" path="$2" payload="${3:-}" response auth_config
+  local method="$1" path="$2" payload="${3:-}" quiet="${4:-false}" response auth_config
   local -a curl_args
 
   curl_args=(--silent --show-error --connect-timeout 5 --max-time 60 \
@@ -87,7 +88,9 @@ api_request() {
     if [[ "$method" == GET && "$path" == /server/config && "$API_STATUS" == 503 ]]; then
       return 1
     fi
-    echo "ERROR: Immich API request ${method} ${path} failed with HTTP ${API_STATUS}." >&2
+    if [[ "$quiet" != true ]]; then
+      echo "ERROR: Immich API request ${method} ${path} failed with HTTP ${API_STATUS}." >&2
+    fi
     return 1
   fi
 }
@@ -125,9 +128,30 @@ LOGIN_EMAIL="$(json_string "$IMMICH_EMAIL")"
 LOGIN_PASSWORD="$(json_string "$COMMON_PASSWORD")"
 LOGIN_PAYLOAD="$(printf '{"email":%s,"password":%s}' \
   "$LOGIN_EMAIL" "$LOGIN_PASSWORD")"
-if ! api_request POST /auth/login "$LOGIN_PAYLOAD"; then
-  echo "ERROR: Immich is initialized, but login failed. Its admin must use ${IMMICH_EMAIL} and the KeePass common-password." >&2
-  exit 1
+if ! api_request POST /auth/login "$LOGIN_PAYLOAD" true; then
+  if [[ "$COMMON_OLD_PASSWORD" == "$COMMON_PASSWORD" ]]; then
+    echo "ERROR: Immich admin login failed with the current KeePass password." >&2
+    exit 1
+  fi
+
+  OLD_LOGIN_PASSWORD="$(json_string "$COMMON_OLD_PASSWORD")"
+  OLD_LOGIN_PAYLOAD="$(printf '{"email":%s,"password":%s}' \
+    "$LOGIN_EMAIL" "$OLD_LOGIN_PASSWORD")"
+  if ! api_request POST /auth/login "$OLD_LOGIN_PAYLOAD" true; then
+    echo "ERROR: Immich admin login failed with both current and previous KeePass passwords." >&2
+    exit 1
+  fi
+  ACCESS_TOKEN="$(jq -er '.accessToken | select(type == "string" and length > 0)' <<< "$API_BODY")"
+
+  CHANGE_PASSWORD="$(printf '{"password":%s,"newPassword":%s}' \
+    "$OLD_LOGIN_PASSWORD" "$LOGIN_PASSWORD")"
+  api_request POST /auth/change-password "$CHANGE_PASSWORD"
+
+  if ! api_request POST /auth/login "$LOGIN_PAYLOAD"; then
+    echo "ERROR: Immich admin password rotation could not be verified." >&2
+    exit 1
+  fi
+  echo "Updated the Immich administrator password from the previous KeePass value."
 fi
 ACCESS_TOKEN="$(jq -er '.accessToken | select(type == "string" and length > 0)' <<< "$API_BODY")"
 IMMICH_USER_ID="$(jq -er '.userId | select(type == "string" and length > 0)' <<< "$API_BODY")"
