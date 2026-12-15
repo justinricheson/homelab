@@ -1,9 +1,12 @@
 #!/bin/bash
 
 set -e
+set -o pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../cluster-params.sh"
+source "$DIR/../scripts/secrets.sh"
+k0s_secrets_init
 
 VERSION_HA_HELM=0.3.96 # https://github.com/pajikos/home-assistant-helm-chart - helm search repo pajikos/home-assistant --versions | grep -v 'alpha\|beta\|rc' | head -5
 
@@ -26,3 +29,32 @@ helm upgrade home-assistant pajikos/home-assistant \
   --namespace home-assistant \
   --create-namespace \
   --install
+
+echo "Waiting for Home Assistant before reconciling its owner account"
+kubectl wait --namespace home-assistant \
+  --for=condition=Ready pod \
+  -l app.kubernetes.io/instance=home-assistant \
+  --timeout=10m
+
+HA_USERNAME="$(k0s_secret_get common-username)"
+HA_PASSWORD="$(k0s_secret_get common-password)"
+HA_OLD_PASSWORD=""
+if HA_OLD_PASSWORD="$(k0s_secret_get common-password-old 2>/dev/null)"; then
+  :
+fi
+case "$HA_USERNAME$HA_PASSWORD$HA_OLD_PASSWORD" in
+  *$'\n'*|*$'\r'*)
+    echo "ERROR: Home Assistant credentials must be single-line values." >&2
+    exit 1
+    ;;
+esac
+HA_POD="$(kubectl get pods --namespace home-assistant \
+  -l app.kubernetes.io/instance=home-assistant \
+  -o jsonpath='{.items[0].metadata.name}')"
+if [[ -z "$HA_POD" ]]; then
+  echo "ERROR: Could not find the Home Assistant pod for owner provisioning." >&2
+  exit 1
+fi
+printf '%s\0%s\0%s' "$HA_USERNAME" "$HA_PASSWORD" "$HA_OLD_PASSWORD" \
+  | kubectl exec --namespace home-assistant -i "$HA_POD" -- \
+      python3 -c "$(cat "$DIR/provision-owner.py")"
