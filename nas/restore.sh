@@ -54,8 +54,8 @@ get_secret() {
   printf '%s' "$result"
 }
 
-AWS_ACCESS_KEY_ID="$(get_secret nas-remote-access-key-id)"
-AWS_SECRET_ACCESS_KEY="$(get_secret nas-remote-secret-access-key)"
+AWS_ACCESS_KEY_ID="$(get_secret nas-restic-backup-access-key-id)"
+AWS_SECRET_ACCESS_KEY="$(get_secret nas-restic-backup-secret-access-key)"
 RESTIC_PASSWORD="$(get_secret nas-restic-repository-password)"
 unset secret_notes
 

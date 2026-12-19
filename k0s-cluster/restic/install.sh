@@ -15,8 +15,8 @@ k0s_apply_env_secret restic nas-readonly-auth \
   username nas-readonly-username \
   password nas-readonly-password
 k0s_apply_env_secret restic nas-backup-s3 \
-  AWS_ACCESS_KEY_ID nas-remote-access-key-id \
-  AWS_SECRET_ACCESS_KEY nas-remote-secret-access-key
+  AWS_ACCESS_KEY_ID nas-restic-backup-access-key-id \
+  AWS_SECRET_ACCESS_KEY nas-restic-backup-secret-access-key
 k0s_apply_env_secret restic restic-repository-auth \
   password nas-restic-repository-password
 k0s_ensure_namespace restic
