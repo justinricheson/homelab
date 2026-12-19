@@ -12,6 +12,14 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 2
+      # Exit 42 is a checksum mismatch and must not be hidden by a retry.
+      podFailurePolicy:
+        rules:
+          - action: FailJob
+            onExitCodes:
+              containerName: restic
+              operator: In
+              values: [42]
       ttlSecondsAfterFinished: 604800
       template:
         spec:
