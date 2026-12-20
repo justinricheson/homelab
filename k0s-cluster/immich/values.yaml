@@ -11,14 +11,6 @@ immich:
 
 valkey:
   enabled: true
-  controllers:
-    main:
-      containers:
-        main:
-          image:
-            # Match the versioned Immich release compose file.
-            # https://github.com/immich-app/immich/blob/v3.4.2/docker/docker-compose.yml
-            tag: 9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
 
 server:
   controllers:

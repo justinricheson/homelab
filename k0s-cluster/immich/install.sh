@@ -7,8 +7,8 @@ source "$DIR/../cluster-params.sh"
 source "$DIR/../scripts/secrets.sh"
 k0s_secrets_init
 
-VERSION_IMMICH_HELM=0.13.4 # https://github.com/immich-app/immich-charts/releases
-VERSION_IMMICH_IMG=v3.4.2  # https://github.com/immich-app/immich/releases
+VERSION_IMMICH_HELM=0.14.0 # https://github.com/immich-app/immich-charts/releases
+VERSION_IMMICH_IMG=v4.0.0  # https://github.com/immich-app/immich/releases
 
 k0s_apply_env_secret immich immich-db-auth \
   username common-username \
@@ -38,10 +38,8 @@ echo -e "\n\nInstalling immich"
 echo -e "=========================================================================================="
 HELM_DOCKER_CONFIG="$(mktemp -d)"
 trap 'rm -rf "$HELM_DOCKER_CONFIG"' EXIT
-# Remove --skip-schema-validation once the chart no longer uses external schema references.
 DOCKER_CONFIG="$HELM_DOCKER_CONFIG" helm upgrade immich oci://ghcr.io/immich-app/immich-charts/immich \
   --version "$VERSION_IMMICH_HELM" \
-  --skip-schema-validation \
   --values "$DIR/values.yaml" \
   --set-string controllers.main.containers.main.image.tag="$VERSION_IMMICH_IMG" \
   --namespace immich \
