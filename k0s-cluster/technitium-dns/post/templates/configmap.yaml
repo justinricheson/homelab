@@ -51,6 +51,11 @@ data:
         ttl: 3600
         ipAddress: {{ .Values.cluster.mqttIp | quote }}
 
+      - domain: "sync.{{ .Values.cluster.homeDomain }}"
+        type: "A"
+        ttl: 3600
+        ipAddress: {{ .Values.cluster.syncthingIp | quote }}
+
     apps:
       - name: "Query Logs (Sqlite)"
         url: "https://download.technitium.com/dns/apps/QueryLogsSqliteApp.zip"

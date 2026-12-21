@@ -33,6 +33,7 @@ helm upgrade technitium-dns-post "$DIR/post" \
   --set-string cluster.homeDomain="$DOMAIN_HOME" \
   --set-string cluster.traefikIp="$IP_PROXY" \
   --set-string cluster.mqttIp="$IP_MQTT" \
+  --set-string cluster.syncthingIp="$IP_SYNCTHING" \
   --namespace technitium-dns \
   --create-namespace \
   --install

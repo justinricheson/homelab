@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.app.name }}-bootstrap
+  namespace: {{ .Release.Namespace }}
+data:
+  bootstrap.sh: |-
+{{ .Files.Get "files/bootstrap.sh" | indent 4 }}
+  devices.tsv: |
+{{- range .Values.devices }}
+{{- if not (regexMatch "^[A-Z0-9-]+$" .id) }}
+{{- fail (printf "Invalid Syncthing device ID for %s" .name) }}
+{{- end }}
+{{- if not (regexMatch "^[A-Za-z0-9._-]+$" .name) }}
+{{- fail (printf "Invalid Syncthing device name %q" .name) }}
+{{- end }}
+    {{ .id }} {{ .name }}
+{{- end }}

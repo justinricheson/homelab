@@ -1,0 +1,33 @@
+app:
+  name: syncthing
+
+image:
+  repository: syncthing/syncthing
+
+sync:
+  folderId: homelab-sync
+  folderLabel: homelab-sync
+  folderPath: /nas/sync
+  folderType: sendreceive
+  serviceIp: ""
+
+devices:
+  - id: SWQR2UN-XKDGMLW-2OVBTUG-DLATRZR-PBIFOVS-G4ND3KM-NNY5EOF-THIILAF
+    name: macbook
+  - id: LVLUETA-2DMUXJP-47I6YO5-QTAKAFM-OYRRUUH-B2ZACKM-EMY7HUN-BCQJLAM
+    name: pc
+  - id: YMHYKSU-YI4MT2W-7GJ2HRD-OI2SBGX-LNZIR33-5GAXWSY-DCANAFF-AIP25AV
+    name: iphone
+
+gui:
+  dnsName: ""
+
+nas:
+  capacity: 1Gi # Static SMB PV/PVC matching only; not a NAS quota.
+
+config:
+  capacity: 1Gi
+
+secretVersions:
+  gui: ""
+  nas: ""

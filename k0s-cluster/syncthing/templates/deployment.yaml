@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.app.name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: {{ .Values.app.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.app.name }}
+      annotations:
+        checksum/bootstrap: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        secrets.homelab/gui-resource-version: {{ .Values.secretVersions.gui | quote }}
+        secrets.homelab/nas-resource-version: {{ .Values.secretVersions.nas | quote }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: {{ .Values.app.name }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "/bootstrap/bootstrap.sh"]
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - unset STGUIADDRESS STGUIAPIKEY; exec syncthing cli --home=/var/syncthing show system
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          env:
+            - name: STGUI_USER
+              valueFrom:
+                secretKeyRef:
+                  name: syncthing-gui-auth
+                  key: username
+            - name: STGUI_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: syncthing-gui-auth
+                  key: password
+            - name: SYNC_FOLDER_ID
+              value: {{ .Values.sync.folderId | quote }}
+            - name: SYNC_FOLDER_LABEL
+              value: {{ .Values.sync.folderLabel | quote }}
+            - name: SYNC_FOLDER_PATH
+              value: {{ .Values.sync.folderPath | quote }}
+            - name: SYNC_FOLDER_TYPE
+              value: {{ .Values.sync.folderType | quote }}
+          ports:
+            - name: sync-tcp
+              containerPort: 22000
+              protocol: TCP
+            - name: sync-quic
+              containerPort: 22000
+              protocol: UDP
+            - name: gui
+              containerPort: 8384
+              protocol: TCP
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /var/syncthing
+            - name: nas
+              mountPath: /nas
+            - name: bootstrap
+              mountPath: /bootstrap
+              readOnly: true
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: {{ .Values.app.name }}-config
+        - name: nas
+          persistentVolumeClaim:
+            claimName: {{ .Values.app.name }}-nas
+        - name: bootstrap
+          configMap:
+            name: {{ .Values.app.name }}-bootstrap
+            defaultMode: 0444
