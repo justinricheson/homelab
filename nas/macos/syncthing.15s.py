@@ -14,6 +14,7 @@ from urllib.request import build_opener, ProxyHandler, Request
 URL = "http://127.0.0.1:8384"
 FOLDER = "homelab-sync"
 CONFIG = Path.home() / "Library/Application Support/Syncthing/config.xml"
+CACHE = Path(os.getenv("SWIFTBAR_PLUGIN_CACHE_PATH") or Path.home() / "Library/Caches/syncthing-status")
 ICONS = {
     "ok": "arrow.triangle.2.circlepath",
     "busy": "arrow.triangle.2.circlepath.circle.fill",
@@ -23,18 +24,63 @@ ICONS = {
 COLORS = {"busy": "#FFCC00", "error": "#FF453A"}
 
 
-def show(state, message, details=()):
+def show(state, message, details=(), conflicts=()):
+    if conflicts and state != "error":
+        state = "error"
+        message = f"{len(conflicts)} conflict{'s' if len(conflicts) != 1 else ''}"
     color = f" sfcolor={COLORS[state]}" if state in COLORS else ""
     print(f":{ICONS[state]}: | symbolize=true sfsize=16 valign=-1{color} tooltip='Syncthing • {message}'")
     print("---")
     print(f"Syncthing · {message}")
     print("Mac ↔ k0s   ·   homelab-sync")
+    if conflicts:
+        print("---")
+        print("Conflicts · Click to reveal in Finder")
+        for path in conflicts:
+            label = " ".join(path.name.split()).replace("|", "｜")
+            print(f"⚠ {label} | bash=/usr/bin/open param1=-R param2={path.as_uri()} terminal=false")
     if details:
         print("---")
         print(*details, sep="\n")
     print("---")
     print(f"Open Syncthing | href={URL}/")
     print("Refresh | refresh=true")
+
+
+def scan_conflicts(root):
+    def fail(error):
+        raise error
+
+    matches = []
+    for directory, dirs, files in os.walk(root, onerror=fail):
+        dirs[:] = [name for name in dirs if name not in (".stfolder", ".stversions")]
+        for name in files:
+            if ".sync-conflict-" in name:
+                matches.append(Path(directory) / name)
+    return sorted(matches)
+
+
+def folder_conflicts(folder, sequence=None):
+    root = Path(folder["path"]).expanduser()
+    cache = CACHE / "conflicts.json"
+    try:
+        saved = json.loads(cache.read_text())
+        if saved["root"] == str(root) and (sequence is None or saved["sequence"] == sequence):
+            return [Path(path) for path in saved["paths"]]
+    except (FileNotFoundError, ValueError, KeyError, TypeError):
+        pass
+
+    # During a transfer, keep the previous result until both sides settle.
+    if sequence is None:
+        return []
+    matches = scan_conflicts(root)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps({
+        "root": str(root),
+        "sequence": sequence,
+        "paths": [str(path) for path in matches],
+    }))
+    return matches
 
 
 def amount(value):
@@ -45,10 +91,7 @@ def amount(value):
 
 
 def rates(peer):
-    directory = os.getenv("SWIFTBAR_PLUGIN_CACHE_PATH")
-    if not directory:
-        return []
-    cache = Path(directory) / "traffic.json"
+    cache = CACHE / "traffic.json"
     now = time.monotonic()
     down, up = peer["inBytesTotal"], peer["outBytesTotal"]
     try:
@@ -81,9 +124,9 @@ def main():
     peer = get("system/connections")["connections"][device_id]
     folder = get(f"config/folders/{FOLDER}")
     if folder["paused"] or peer["paused"]:
-        return show("paused", "Paused on Mac")
+        return show("paused", "Paused on Mac", conflicts=folder_conflicts(folder))
     if not peer["connected"]:
-        return show("error", "k0s disconnected")
+        return show("error", "k0s disconnected", conflicts=folder_conflicts(folder))
 
     local = get(f"db/status?folder={FOLDER}")
     remote = get(f"db/completion?folder={FOLDER}&device={device_id}")
@@ -96,18 +139,24 @@ def main():
     ]
     if (local.get("invalid") or local.get("pullErrors")
             or local.get("errors") or local["state"] == "error"):
-        show("error", "Folder error", details)
+        state, message = "error", "Folder error"
     elif remote["remoteState"] == "paused":
-        show("paused", "Paused on k0s", details)
+        state, message = "paused", "Paused on k0s"
     elif remote["remoteState"] == "notSharing":
-        show("error", "Folder not shared by k0s", details)
+        state, message = "error", "Folder not shared by k0s"
     elif remote["remoteState"] != "valid" or local["state"] != "idle":
-        label = {"scanning": "Scanning", "syncing": "Syncing"}.get(local["state"], "Checking sync")
-        show("busy", label, details)
+        state = "busy"
+        message = {"scanning": "Scanning", "syncing": "Syncing"}.get(local["state"], "Checking sync")
     elif incoming or outgoing or local["needBytes"] or remote["needBytes"]:
-        show("busy", "Syncing", details)
+        state, message = "busy", "Syncing"
     else:
-        show("ok", "Up to date", details)
+        state, message = "ok", "Up to date"
+
+    try:
+        conflicts = folder_conflicts(folder, local["sequence"] if state == "ok" else None)
+    except OSError:
+        return show("error", "Conflict check failed", details)
+    show(state, message, details, conflicts)
 
 
 try:
