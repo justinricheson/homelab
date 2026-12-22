@@ -12,8 +12,6 @@ unset STGUIADDRESS STGUIAPIKEY
 
 # The v2 CLI does not expose natEnabled as a config command; set it in config.xml before startup.
 sed -i 's#<natEnabled>true</natEnabled>#<natEnabled>false</natEnabled>#' "$SYNCTHING_HOME/config.xml"
-# The NAS SMB mount rounds file modification times to whole seconds.
-sed -i 's#<modTimeWindowS>0</modTimeWindowS>#<modTimeWindowS>1</modTimeWindowS>#g' "$SYNCTHING_HOME/config.xml"
 
 syncthing serve --home="$SYNCTHING_HOME" --gui-address=0.0.0.0:8384 --no-browser --no-upgrade &
 syncthing_pid=$!
@@ -36,6 +34,8 @@ if ! syncthing cli --home="$SYNCTHING_HOME" config folders list | grep -Fq "$SYN
 fi
 syncthing cli --home="$SYNCTHING_HOME" config folders "$SYNC_FOLDER_ID" type set "$SYNC_FOLDER_TYPE"
 syncthing cli --home="$SYNCTHING_HOME" config folders "$SYNC_FOLDER_ID" ignore-perms set true
+# Allow for whole-second file timestamps on the NAS SMB mount.
+syncthing cli --home="$SYNCTHING_HOME" config folders "$SYNC_FOLDER_ID" raw-mod-time-windows set 1
 syncthing cli --home="$SYNCTHING_HOME" config options global-ann-enabled set false
 syncthing cli --home="$SYNCTHING_HOME" config options relays-enabled set false
 # Local discovery in the pod network advertises unreachable pod addresses; clients use the stable sync service address.
