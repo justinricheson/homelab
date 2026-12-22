@@ -59,6 +59,8 @@ spec:
               value: {{ .Values.sync.folderPath | quote }}
             - name: SYNC_FOLDER_TYPE
               value: {{ .Values.sync.folderType | quote }}
+            - name: SYNCTHING_DEVICE_NAME
+              value: {{ .Values.app.deviceName | quote }}
           ports:
             - name: sync-tcp
               containerPort: 22000

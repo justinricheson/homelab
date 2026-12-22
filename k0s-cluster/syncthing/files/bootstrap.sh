@@ -22,6 +22,9 @@ until syncthing cli --home="$SYNCTHING_HOME" show system >/dev/null 2>&1; do
   sleep 1
 done
 
+local_device_id="$(syncthing device-id --home="$SYNCTHING_HOME")"
+syncthing cli --home="$SYNCTHING_HOME" config devices "$local_device_id" name set "$SYNCTHING_DEVICE_NAME"
+
 if ! syncthing cli --home="$SYNCTHING_HOME" config folders list | grep -Fq "$SYNC_FOLDER_ID"; then
   syncthing cli --home="$SYNCTHING_HOME" config folders add \
     --id "$SYNC_FOLDER_ID" --label "$SYNC_FOLDER_LABEL" --path "$SYNC_FOLDER_PATH"
