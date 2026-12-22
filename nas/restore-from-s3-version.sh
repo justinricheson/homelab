@@ -6,7 +6,7 @@
 
 set -euo pipefail
 
-KEEPASS_DB="${K0S_KEEPASS_DB:-$HOME/Documents/misc/personal.kdbx}"
+KEEPASS_DB="${K0S_KEEPASS_DB:-$HOME/sync/docs/misc/personal.kdbx}"
 KEEPASS_ENTRY="${K0S_KEEPASS_ENTRY:-Justin/Homelab/K0s Creds}"
 S3_BUCKET="nas-backup-790055257995-us-east-1-an"
 S3_PREFIX="restic"

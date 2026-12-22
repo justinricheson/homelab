@@ -13,11 +13,11 @@ if [[ $# -eq 1 ]]; then
   apply=true
 fi
 
-KEEPASS_DB="${K0S_KEEPASS_DB:-$HOME/Documents/misc/personal.kdbx}"
+KEEPASS_DB="${K0S_KEEPASS_DB:-$HOME/sync/docs/misc/personal.kdbx}"
 KEEPASS_ENTRY="${K0S_KEEPASS_ENTRY:-Justin/Homelab/K0s Creds}"
-RESTIC_REPOSITORY="${RESTIC_REPOSITORY:-s3:s3.amazonaws.com/nas-backup-790055257995-us-east-1-an/restic}"
 AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-1}"
-RESTIC_CACHE_DIR="${RESTIC_CACHE_DIR:-${TMPDIR:-/tmp}/nas-restic-cache}"
+S3_REPOSITORY="s3:s3.amazonaws.com/nas-backup-790055257995-us-east-1-an/restic"
+BACKUP_VOLUME="${BACKUP_VOLUME:-/Volumes/backup}"
 
 for command_name in keepassxc-cli restic; do
   if ! command -v "$command_name" >/dev/null 2>&1; then
@@ -35,7 +35,31 @@ if [[ ! -t 0 ]]; then
   exit 1
 fi
 
-echo "Unlock KeePassXC to read the Restic repository credentials."
+read -r -p "Prune (1) S3 or (2) the external drive? [1]: " repository_choice
+repository_choice="${repository_choice:-1}"
+case "$repository_choice" in
+  1)
+    repository_name="S3"
+    RESTIC_REPOSITORY="$S3_REPOSITORY"
+    RESTIC_CACHE_DIR="${RESTIC_CACHE_DIR:-${TMPDIR:-/tmp}/nas-restic-cache}"
+    ;;
+  2)
+    repository_name="external drive"
+    RESTIC_REPOSITORY="${EXTERNAL_RESTIC_REPOSITORY:-$BACKUP_VOLUME/restic}"
+    RESTIC_CACHE_DIR="${RESTIC_CACHE_DIR:-${TMPDIR:-/tmp}/nas-restic-external-cache}"
+    backup_mount_line="$(mount | grep -F " on $BACKUP_VOLUME (" || true)"
+    if [[ -z "$backup_mount_line" || "$backup_mount_line" == *"(smbfs,"* ]]; then
+      echo "ERROR: External drive backup is not mounted at $BACKUP_VOLUME." >&2
+      exit 1
+    fi
+    ;;
+  *)
+    echo "ERROR: Choose 1 for S3 or 2 for the external drive." >&2
+    exit 1
+    ;;
+esac
+
+echo "Unlock KeePassXC to read the Restic repository password."
 if ! secret_notes="$(keepassxc-cli show --show-protected --attributes Notes \
   "$KEEPASS_DB" "$KEEPASS_ENTRY")"; then
   echo "ERROR: Could not read KeePassXC entry: $KEEPASS_ENTRY" >&2
@@ -65,20 +89,29 @@ get_secret() {
   printf '%s' "$result"
 }
 
-AWS_ACCESS_KEY_ID="$(get_secret nas-restic-prune-access-key-id)"
-AWS_SECRET_ACCESS_KEY="$(get_secret nas-restic-prune-secret-access-key)"
 RESTIC_PASSWORD="$(get_secret nas-restic-repository-password)"
+if [[ "$repository_choice" == 1 ]]; then
+  AWS_ACCESS_KEY_ID="$(get_secret nas-restic-prune-access-key-id)"
+  AWS_SECRET_ACCESS_KEY="$(get_secret nas-restic-prune-secret-access-key)"
+fi
 unset secret_notes
 trap 'unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY RESTIC_PASSWORD' EXIT
 
 restic_cmd() {
-  AWS_ACCESS_KEY_ID="$AWS_ACCESS_KEY_ID" \
-  AWS_SECRET_ACCESS_KEY="$AWS_SECRET_ACCESS_KEY" \
-  AWS_DEFAULT_REGION="$AWS_DEFAULT_REGION" \
-  RESTIC_REPOSITORY="$RESTIC_REPOSITORY" \
-  RESTIC_PASSWORD="$RESTIC_PASSWORD" \
-  RESTIC_CACHE_DIR="$RESTIC_CACHE_DIR" \
-    restic "$@"
+  if [[ "$repository_choice" == 1 ]]; then
+    AWS_ACCESS_KEY_ID="$AWS_ACCESS_KEY_ID" \
+    AWS_SECRET_ACCESS_KEY="$AWS_SECRET_ACCESS_KEY" \
+    AWS_DEFAULT_REGION="$AWS_DEFAULT_REGION" \
+    RESTIC_REPOSITORY="$RESTIC_REPOSITORY" \
+    RESTIC_PASSWORD="$RESTIC_PASSWORD" \
+    RESTIC_CACHE_DIR="$RESTIC_CACHE_DIR" \
+      restic "$@"
+  else
+    RESTIC_REPOSITORY="$RESTIC_REPOSITORY" \
+    RESTIC_PASSWORD="$RESTIC_PASSWORD" \
+    RESTIC_CACHE_DIR="$RESTIC_CACHE_DIR" \
+      restic "$@"
+  fi
 }
 
 if ! restic_cmd cat config >/dev/null; then
@@ -87,6 +120,7 @@ if ! restic_cmd cat config >/dev/null; then
 fi
 
 echo
+echo "Repository: $repository_name ($RESTIC_REPOSITORY)"
 echo "Retention policy: keep 30 daily, 52 weekly, and 60 monthly snapshots."
 echo "DRY RUN: previewing snapshots that would be removed; no repository data will be changed."
 restic_cmd forget --group-by paths \
