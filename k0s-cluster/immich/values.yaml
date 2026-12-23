@@ -7,7 +7,7 @@ immich:
       transcode: disabled
   persistence:
     library:
-      existingClaim: immich-library
+      existingClaim: immich-library-nas
 
 valkey:
   enabled: true
@@ -46,6 +46,19 @@ server:
             - photos.home.justinricheson.com
           secretName: wildcard-tls
   persistence:
+    # Keep upload and library together on the NAS under /data.
+    local:
+      type: persistentVolumeClaim
+      existingClaim: immich-library
+      globalMounts:
+        - path: /data/thumbs
+          subPath: thumbs
+        - path: /data/encoded-video
+          subPath: encoded-video
+        - path: /data/profile
+          subPath: profile
+        - path: /data/backups
+          subPath: backups
     external:
       type: persistentVolumeClaim
       existingClaim: immich-nas

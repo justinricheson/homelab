@@ -16,6 +16,9 @@ k0s_apply_env_secret immich immich-db-auth \
 k0s_apply_env_secret immich nas-readonly-auth \
   username nas-readonly-username \
   password nas-readonly-password
+k0s_apply_env_secret immich nas-readwrite-auth \
+  username nas-readwrite-username \
+  password nas-readwrite-password
 
 echo -e "\n\nInstalling immich-prep"
 echo -e "=========================================================================================="

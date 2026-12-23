@@ -1,0 +1,45 @@
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: immich-library-nas
+spec:
+  capacity:
+    storage: {{ .Values.uploads.capacity }}
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions:
+    - uid=1000
+    - gid=1000
+    - dir_mode=0770
+    - file_mode=0660
+    - vers=3.0
+  csi:
+    driver: smb.csi.k8s.io
+    volumeHandle: immich-library-nas
+    volumeAttributes:
+      source: {{ .Values.nas.share | quote }}
+      subDir: {{ .Values.uploads.subDir | quote }}
+    nodeStageSecretRef:
+      name: nas-readwrite-auth
+      namespace: {{ .Release.Namespace }}
+  claimRef:
+    name: immich-library-nas
+    namespace: {{ .Release.Namespace }}
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: immich-library-nas
+  namespace: {{ .Release.Namespace }}
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: ""
+  volumeName: immich-library-nas
+  resources:
+    requests:
+      storage: {{ .Values.uploads.capacity }}

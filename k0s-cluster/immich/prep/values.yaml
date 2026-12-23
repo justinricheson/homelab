@@ -6,6 +6,10 @@ nas:
 library:
   capacity: 50Gi
 
+uploads:
+  subDir: devices/immich
+  capacity: 100Gi # Static SMB PV/PVC matching only; not a NAS quota.
+
 externalLibrary:
   exclusionPatterns:
     - "**/@eaDir/**"
