@@ -5,6 +5,9 @@ immich:
         enabled: false
     ffmpeg:
       transcode: disabled
+    storageTemplate:
+      enabled: true
+      template: "{{y}}/{{MM}}/{{filename}}"
   persistence:
     library:
       existingClaim: immich-library-nas
