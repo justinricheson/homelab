@@ -73,10 +73,18 @@ if [ "$backup_status" -eq 0 ]; then
     echo "ERROR: sha256sum is required for the Restic restore check." >&2
     sample_status=1
   else
+    echo "Selecting random file for restore verification..."
     sample_started="$(date +%s)"
     if sample_path="$(select_sample_file)"; then
       sample_finished="$(date +%s)"
-      echo "NAS random-descent sample selection took $((sample_finished - sample_started)) seconds."
+      sample_size="size unavailable"
+      if sample_bytes="$(stat -c %s "$sample_path")"; then
+        sample_size="$(awk -v bytes="$sample_bytes" 'BEGIN {
+          if (bytes < 1048576) printf "%d bytes", bytes
+          else printf "%.1f MiB", bytes / 1048576
+        }')"
+      fi
+      printf 'Selected %s (%s) in %s seconds.\n' "$sample_path" "$sample_size" "$((sample_finished - sample_started))"
     else
       sample_path=""
       sample_finished="$(date +%s)"
@@ -146,7 +154,7 @@ if [ "$backup_status" -eq 0 ]; then
       fi
 
       if [ "$sample_status" -eq 0 ]; then
-        echo "Restic restore check passed; sampled file checksum matches the NAS source."
+        echo "Restore verification passed. SHA-256 checksums match."
       fi
 
       cleanup_verify_dir || sample_status=1
