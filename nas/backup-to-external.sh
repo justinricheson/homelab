@@ -159,7 +159,7 @@ else
     mount_url_literal="$(apple_string "smb://$NAS_SERVER/$NAS_SHARE")"
     username_literal="$(apple_string "$NAS_USERNAME")"
     echo "Mounting //$NAS_SERVER/$NAS_SHARE as the current Mac user."
-    if ! SOURCE_PATH="$(osascript 2>/dev/null <<EOF
+    if ! SOURCE_PATH="$(osascript <<EOF
 set mountedVolume to mount volume $mount_url_literal as user name $username_literal
 return POSIX path of mountedVolume
 EOF
