@@ -225,6 +225,7 @@ select_sample_file() {
 
 run_restic_backup() {
   local repo_status sample_started sample_finished sample_path sample_checksum
+  local sample_size sample_bytes
   local snapshot_json snapshot_id restored_file restored_checksum
 
   repo_status=0
@@ -246,7 +247,7 @@ run_restic_backup() {
     return 1
   fi
 
-  echo "Selecting a random NAS file smaller than 16 MiB for the restore check."
+  echo "Selecting random file for restore verification..."
   sample_started="$(date +%s)"
   if ! sample_path="$(select_sample_file)" || [[ -z "$sample_path" ]]; then
     sample_finished="$(date +%s)"
@@ -254,7 +255,14 @@ run_restic_backup() {
     return 1
   fi
   sample_finished="$(date +%s)"
-  echo "Random-descent sample selection took $((sample_finished - sample_started)) seconds."
+  sample_size="size unavailable"
+  if sample_bytes="$(stat -f %z "$sample_path")"; then
+    sample_size="$(awk -v bytes="$sample_bytes" 'BEGIN {
+      if (bytes < 1048576) printf "%d bytes", bytes
+      else printf "%.1f MiB", bytes / 1048576
+    }')"
+  fi
+  printf 'Selected %s (%s) in %s seconds.\n' "$sample_path" "$sample_size" "$((sample_finished - sample_started))"
   if ! sample_checksum="$(checksum_file "$sample_path")" || [[ -z "$sample_checksum" ]]; then
     echo "ERROR: Could not checksum the selected NAS file." >&2
     return 1
@@ -305,7 +313,7 @@ run_restic_backup() {
     echo "ERROR: Restored file SHA-256 does not match the NAS source." >&2
     return 42
   fi
-  echo "Restic restore check passed; sampled file SHA-256 matches the NAS source."
+  echo "Restore verification passed. SHA-256 checksums match."
 }
 
 if ( run_restic_backup ); then
