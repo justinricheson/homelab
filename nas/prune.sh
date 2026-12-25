@@ -13,8 +13,7 @@ if [[ $# -eq 1 ]]; then
   apply=true
 fi
 
-KEEPASS_DB="${K0S_KEEPASS_DB:-$HOME/sync/docs/misc/personal.kdbx}"
-KEEPASS_ENTRY="${K0S_KEEPASS_ENTRY:-Justin/Homelab/K0s Creds}"
+source "$(dirname "${BASH_SOURCE[0]}")/../keepass.env"
 AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-1}"
 S3_REPOSITORY="s3:s3.amazonaws.com/nas-backup-790055257995-us-east-1-an/restic"
 BACKUP_VOLUME="${BACKUP_VOLUME:-/Volumes/backup}"
@@ -26,8 +25,8 @@ for command_name in keepassxc-cli restic; do
   fi
 done
 
-if [[ ! -f "$KEEPASS_DB" ]]; then
-  echo "ERROR: KeePassXC database not found: $KEEPASS_DB" >&2
+if [[ ! -f "$K0S_KEEPASS_DB" ]]; then
+  echo "ERROR: KeePassXC database not found: $K0S_KEEPASS_DB" >&2
   exit 1
 fi
 if [[ ! -t 0 ]]; then
@@ -61,8 +60,8 @@ esac
 
 echo "Unlock KeePassXC to read the Restic repository password."
 if ! secret_notes="$(keepassxc-cli show --show-protected --attributes Notes \
-  "$KEEPASS_DB" "$KEEPASS_ENTRY")"; then
-  echo "ERROR: Could not read KeePassXC entry: $KEEPASS_ENTRY" >&2
+  "$K0S_KEEPASS_DB" "$K0S_KEEPASS_ENTRY")"; then
+  echo "ERROR: Could not read KeePassXC entry: $K0S_KEEPASS_ENTRY" >&2
   exit 1
 fi
 

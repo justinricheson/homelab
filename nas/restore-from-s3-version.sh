@@ -6,8 +6,7 @@
 
 set -euo pipefail
 
-KEEPASS_DB="${K0S_KEEPASS_DB:-$HOME/sync/docs/misc/personal.kdbx}"
-KEEPASS_ENTRY="${K0S_KEEPASS_ENTRY:-Justin/Homelab/K0s Creds}"
+source "$(dirname "${BASH_SOURCE[0]}")/../keepass.env"
 S3_BUCKET="nas-backup-790055257995-us-east-1-an"
 S3_PREFIX="restic"
 AWS_DEFAULT_REGION="us-east-1"
@@ -19,8 +18,8 @@ for command_name in keepassxc-cli rclone; do
   fi
 done
 
-if [[ ! -f "$KEEPASS_DB" ]]; then
-  echo "ERROR: KeePassXC database not found: $KEEPASS_DB" >&2
+if [[ ! -f "$K0S_KEEPASS_DB" ]]; then
+  echo "ERROR: KeePassXC database not found: $K0S_KEEPASS_DB" >&2
   exit 1
 fi
 if [[ ! -t 0 ]]; then
@@ -30,8 +29,8 @@ fi
 
 echo "Unlock KeePassXC to read the elevated NAS Restic credentials."
 if ! secret_notes="$(keepassxc-cli show --show-protected --attributes Notes \
-  "$KEEPASS_DB" "$KEEPASS_ENTRY")"; then
-  echo "ERROR: Could not read KeePassXC entry: $KEEPASS_ENTRY" >&2
+  "$K0S_KEEPASS_DB" "$K0S_KEEPASS_ENTRY")"; then
+  echo "ERROR: Could not read KeePassXC entry: $K0S_KEEPASS_ENTRY" >&2
   exit 1
 fi
 

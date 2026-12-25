@@ -4,8 +4,7 @@
 # Keep secrets in memory and never enable shell tracing in callers.
 set -o pipefail
 
-K0S_KEEPASS_DB="${K0S_KEEPASS_DB:-$HOME/sync/docs/misc/personal.kdbx}"
-K0S_KEEPASS_ENTRY="${K0S_KEEPASS_ENTRY:-Justin/Homelab/K0s Creds}"
+source "$(dirname "${BASH_SOURCE[0]}")/../../keepass.env"
 
 k0s_secrets_init() {
   if [[ -n "${K0S_SECRET_NOTES_FD:-}" ]]; then
