@@ -43,6 +43,8 @@ k0s_run_installer "$DIR/tailscale/install.sh"
 
 k0s_run_installer "$DIR/immich/install.sh"
 
+k0s_run_installer "$DIR/immichframe/install.sh"
+
 k0s_run_installer "$DIR/restic/install.sh"
 
 k0s_run_installer "$DIR/syncthing/install.sh"

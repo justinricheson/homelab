@@ -1,0 +1,14 @@
+app:
+  name: immichframe
+
+ingress:
+  dnsName: ""
+
+cert:
+  dnsName: ""
+
+deployment:
+  image:
+    repository: ghcr.io/immichframe/immichframe
+  timezone: America/Chicago
+  settingsVersion: ""

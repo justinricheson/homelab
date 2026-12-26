@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.app.name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Values.app.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.app.name }}
+      annotations:
+        homelab.justinricheson.com/settings-version: {{ .Values.deployment.settingsVersion | quote }}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: {{ .Values.app.name }}
+          image: {{ .Values.deployment.image.repository }}:{{ .Chart.AppVersion }}
+          env:
+            - name: TZ
+              value: {{ .Values.deployment.timezone | quote }}
+            - name: IMMICHFRAME_CONFIG_SOURCE
+              value: file
+            - name: IMMICHFRAME_CONFIG_PATH
+              value: /app/Config
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /api/Config/Version
+              port: http
+          volumeMounts:
+            - name: settings
+              mountPath: /app/Config
+              readOnly: true
+      volumes:
+        - name: settings
+          secret:
+            secretName: immichframe-settings

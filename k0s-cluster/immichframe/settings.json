@@ -1,0 +1,21 @@
+{
+  "General": {
+    "DownloadImages": false,
+    "Interval": 45,
+    "ShowPeopleDesc": false,
+    "ShowTagsDesc": false,
+    "ShowImageLocation": false,
+    "ShowAlbumName": false,
+    "ShowImageDesc": false
+  },
+  "Accounts": [
+    {
+      "ImmichServerUrl": "http://immich-server.immich.svc.cluster.local:2283",
+      "ShowArchived": false,
+      "ShowVideos": false,
+      "ShowFavorites": false,
+      "Albums": [],
+      "ExcludedAlbums": []
+    }
+  ]
+}
