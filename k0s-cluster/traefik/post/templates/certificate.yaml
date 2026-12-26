@@ -1,4 +1,5 @@
 {{- $sans := dict }}
+{{- $_ := set $sans .Values.homeDomain true }}
 {{- range .Values.uis }}
 {{- $parts := splitList "." .ingress.dnsName }}
 {{- $wildcard := printf "*.%s" (join "." (rest $parts)) }}

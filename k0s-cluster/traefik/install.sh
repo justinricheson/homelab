@@ -17,7 +17,6 @@ echo -e "\n\nInstalling traefik-prep"
 echo -e "=========================================================================================="
 helm upgrade traefik-prep "$DIR/prep" \
   --values "$DIR/prep/values.yaml" \
-  --set-string dnsName="$DOMAIN_HOME" \
   --namespace traefik \
   --create-namespace \
   --install
@@ -41,6 +40,7 @@ echo -e "\n\nInstalling traefik-post"
 echo -e "=========================================================================================="
 helm upgrade traefik-post "$DIR/post" \
   --values "$DIR/post/values.yaml" \
+  --set-string homeDomain="$DOMAIN_HOME" \
   --set-string "uis[0].service.host=$IP_NAS" \
   --set-string "uis[1].service.host=$IP_CAM_GARAGE" \
   --set-string "uis[2].service.host=$IP_CAM_DOORBELL" \
