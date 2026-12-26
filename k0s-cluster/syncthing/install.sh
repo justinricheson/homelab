@@ -40,6 +40,7 @@ helm upgrade syncthing "$DIR" \
   --set-string secretVersions.nas="$SYNCTHING_NAS_SECRET_VERSION" \
   --set-string sync.serviceIp="$IP_SYNCTHING" \
   --set-string gui.dnsName="syncthing.$DOMAIN_HOME" \
+  --set-string cert.dnsName="$DOMAIN_WILDCARD" \
   --set-string nas.share="$NAS_SHARE_BACKUP_SMB_URI" \
   --namespace syncthing \
   --create-namespace \

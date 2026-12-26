@@ -23,6 +23,9 @@ devices:
 gui:
   dnsName: ""
 
+cert:
+  dnsName: ""
+
 nas:
   capacity: 1Gi # Static SMB PV/PVC matching only; not a NAS quota.
 
