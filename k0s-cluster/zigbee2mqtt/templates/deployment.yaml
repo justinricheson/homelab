@@ -19,7 +19,7 @@ spec:
 
     spec:
       nodeSelector:
-        role: zigbee
+        zigbee-coordinator: "true"
 
       containers:
       - name: {{ .Values.app.name }}

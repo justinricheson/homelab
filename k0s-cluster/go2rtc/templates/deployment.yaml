@@ -21,7 +21,7 @@ spec:
         app: {{ .Values.app.name }}
     spec:
       nodeSelector:
-        role: nvr
+        intel-gpu: "true"
 
       containers:
       - name: {{ .Values.app.name }}

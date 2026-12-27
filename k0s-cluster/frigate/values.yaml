@@ -48,9 +48,9 @@ config: |
       pre_capture: 5
       post_capture: 30
     continuous:
-      days: 2
+      days: 7
     motion:
-      days: 2
+      days: 7
   snapshots:
     enabled: true
     retain:
@@ -115,7 +115,7 @@ config: |
               - record
 
 nodeSelector:
-  role: nvr
+  intel-gpu: "true"
 
 extraVolumes:
   - name: frigate-media

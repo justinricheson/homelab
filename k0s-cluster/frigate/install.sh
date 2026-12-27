@@ -41,10 +41,7 @@ helm upgrade frigate blakeblackshear/frigate \
   --install
 
 echo "Waiting for Frigate before reconciling its user"
-kubectl wait --namespace frigate \
-  --for=condition=Ready pod \
-  -l app.kubernetes.io/name=frigate,app.kubernetes.io/instance=frigate \
-  --timeout=5m
+kubectl rollout status --namespace frigate deployment/frigate --timeout=5m
 
 FRIGATE_USERNAME="$(k0s_secret_get common-username)"
 FRIGATE_PASSWORD="$(k0s_secret_get common-password)"
@@ -54,15 +51,8 @@ case "$FRIGATE_USERNAME$FRIGATE_PASSWORD" in
     exit 1
     ;;
 esac
-FRIGATE_POD="$(kubectl get pods --namespace frigate \
-  -l app.kubernetes.io/name=frigate,app.kubernetes.io/instance=frigate \
-  -o jsonpath='{.items[0].metadata.name}')"
-if [[ -z "$FRIGATE_POD" ]]; then
-  echo "ERROR: Could not find the Frigate pod for user provisioning." >&2
-  exit 1
-fi
 printf '%s\n%s\n' "$FRIGATE_USERNAME" "$FRIGATE_PASSWORD" \
-  | kubectl exec --namespace frigate -i "$FRIGATE_POD" -- \
+  | kubectl exec --namespace frigate -i deployment/frigate -c frigate -- \
       python3 -c "$(cat "$DIR/provision-user.py")"
 
 echo -e "\n\nInstalling frigate-post"
