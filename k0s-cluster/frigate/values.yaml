@@ -118,12 +118,17 @@ nodeSelector:
   role: nvr
 
 extraVolumes:
+  - name: frigate-media
+    persistentVolumeClaim:
+      claimName: frigate-media
   # Mount the Intel GPU device
   - name: dev-dri
     hostPath:
       path: /dev/dri
       type: Directory
 extraVolumeMounts:
+  - name: frigate-media
+    mountPath: /media/frigate
   - name: dev-dri
     mountPath: /dev/dri
 
@@ -138,5 +143,5 @@ persistence:
     enabled: true
     existingClaim: frigate-config
   media:
-    enabled: true
-    existingClaim: frigate-media
+    # The chart mounts its media volume at /media. Mount the NAS directly at /media/frigate above.
+    enabled: false

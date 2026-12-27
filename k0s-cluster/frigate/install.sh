@@ -17,9 +17,14 @@ echo -e "\n\nInstalling frigate-prep"
 echo -e "=========================================================================================="
 helm upgrade frigate-prep "$DIR/prep" \
   --values "$DIR/prep/values.yaml" \
+  --set-string volumes.media.share="$NAS_SHARE_MEDIA_SMB_URI" \
   --namespace frigate \
   --create-namespace \
   --install
+
+k0s_apply_env_secret frigate nas-readwrite-auth \
+  username nas-readwrite-username \
+  password nas-readwrite-password
 
 k0s_apply_env_secret frigate frigate-mqtt-auth \
   FRIGATE_MQTT_USER mqtt-username \

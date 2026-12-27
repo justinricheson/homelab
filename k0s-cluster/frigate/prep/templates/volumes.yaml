@@ -16,12 +16,44 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ .Values.app.name }}-media
+  name: frigate-media
   namespace: {{ .Release.Namespace }}
 spec:
-  storageClassName: longhorn-nvr
   accessModes:
-    - ReadWriteOnce
+    - ReadWriteMany
+  storageClassName: ""
+  volumeName: frigate-media
   resources:
     requests:
       storage: {{ .Values.volumes.media.size }}
+
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: frigate-media
+spec:
+  capacity:
+    storage: {{ .Values.volumes.media.size }}
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions:
+    - uid=0
+    - gid=0
+    - dir_mode=0770
+    - file_mode=0660
+    - vers=3.0
+  csi:
+    driver: smb.csi.k8s.io
+    volumeHandle: frigate-media
+    volumeAttributes:
+      source: {{ .Values.volumes.media.share | quote }}
+      subDir: {{ .Values.volumes.media.subDir | quote }}
+    nodeStageSecretRef:
+      name: nas-readwrite-auth
+      namespace: {{ .Release.Namespace }}
+  claimRef:
+    name: frigate-media
+    namespace: {{ .Release.Namespace }}
