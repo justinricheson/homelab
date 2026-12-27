@@ -32,7 +32,6 @@ helm upgrade longhorn longhorn/longhorn \
   --namespace longhorn-system \
   --create-namespace \
   --install
-"$DIR/scripts/tag-longhorn.sh"
 
 echo -e "\n\nInstalling longhorn-post"
 echo -e "=========================================================================================="

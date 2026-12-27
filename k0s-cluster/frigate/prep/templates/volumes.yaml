@@ -5,7 +5,7 @@ metadata:
   name: {{ .Values.app.name }}-config
   namespace: {{ .Release.Namespace }}
 spec:
-  storageClassName: longhorn-nvr
+  storageClassName: longhorn-nas-backup
   accessModes:
     - ReadWriteOnce
   resources:
