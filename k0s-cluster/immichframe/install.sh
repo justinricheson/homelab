@@ -4,23 +4,23 @@ set -eo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../cluster-params.sh"
-source "$DIR/../users.sh"
+source "$DIR/../secrets.sh"
 k0s_secrets_init
-SERVICE_USER="$(k0s_service_user immich:admin)"
 
 FRAME_HOST="frame.$DOMAIN_HOME"
 FRAME_AUTH="$(k0s_secret_get immichframe-auth-secret)"
-IMMICH_USERNAME="$(k0s_secret_get "${SERVICE_USER}-username")"
-IMMICH_PASSWORD="$(k0s_secret_get "${SERVICE_USER}-password")"
-
 # Keep the Immich API key and tablet secret out of Helm release history.
 k0s_ensure_namespace immichframe
 PREVIOUS="$(kubectl get secret immichframe-settings --namespace immichframe \
   --ignore-not-found -o jsonpath='{.data.Settings\.json}')"
-SETTINGS="$(printf '%s\0%s\0%s\0%s' "$IMMICH_USERNAME@$DOMAIN_HOME" "$IMMICH_PASSWORD" "$FRAME_AUTH" "$PREVIOUS" \
-  | python3 "$DIR/scripts/provision.py" "photos.$DOMAIN_HOME")"
+FRAME_KEY="$(printf '%s' "$PREVIOUS" | openssl base64 -d -A | jq -r '.Accounts[0].ApiKey // empty')"
+if [[ -z "$FRAME_KEY" ]]; then
+  FRAME_KEY="$(k0s_secret_get immichframe-api-key)"
+fi
+SETTINGS="$(printf '%s\n%s\n' "$FRAME_AUTH" "$FRAME_KEY" | jq -Rn --slurpfile settings "$DIR/files/settings.json" '
+  input as $auth | input as $key | $settings[0] | .General.AuthenticationSecret = $auth | .Accounts[0].ApiKey = $key')"
 printf '%s' "$SETTINGS" | k0s_apply_file_secret immichframe immichframe-settings Settings.json
-unset SETTINGS PREVIOUS IMMICH_PASSWORD FRAME_AUTH
+unset SETTINGS PREVIOUS FRAME_KEY FRAME_AUTH
 SETTINGS_VERSION="$(kubectl get secret immichframe-settings --namespace immichframe \
   -o jsonpath='{.metadata.resourceVersion}')"
 

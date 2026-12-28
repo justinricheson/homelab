@@ -21,4 +21,5 @@ deployment:
     repository: ghcr.io/tinyauthapp/tinyauth
   usersVersion: ""
   backendVersion: ""
+  oidcVersion: ""
   sessionSeconds: 86400

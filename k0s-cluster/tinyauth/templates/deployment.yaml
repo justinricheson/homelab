@@ -18,6 +18,7 @@ spec:
       annotations:
         homelab.justinricheson.com/users-version: {{ .Values.deployment.usersVersion | quote }}
         homelab.justinricheson.com/backend-version: {{ .Values.deployment.backendVersion | quote }}
+        homelab.justinricheson.com/oidc-version: {{ .Values.deployment.oidcVersion | quote }}
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
@@ -31,6 +32,16 @@ spec:
           env:
             - name: TINYAUTH_APPURL
               value: "https://auth.{{ .Values.homeDomain }}"
+            - name: TINYAUTH_OIDC_PRIVATEKEYPATH
+              value: /etc/oidc/key.pem
+            - name: TINYAUTH_OIDC_PUBLICKEYPATH
+              value: /etc/oidc/key.pub
+            - name: TINYAUTH_OIDC_CLIENTS_IMMICH_CLIENTID
+              value: immich
+            - name: TINYAUTH_OIDC_CLIENTS_IMMICH_CLIENTSECRETFILE
+              value: /etc/oidc/immich
+            - name: TINYAUTH_OIDC_CLIENTS_IMMICH_TRUSTEDREDIRECTURIS
+              value: "https://photos.{{ .Values.homeDomain }}/auth/login,https://photos.{{ .Values.homeDomain }}/user-settings,https://photos.{{ .Values.homeDomain }}/api/oauth/mobile-redirect,app.immich:///oauth-callback"
             - name: TINYAUTH_LABELPROVIDER
               value: "none"
             - name: TINYAUTH_AUTH_ACLS_POLICY
@@ -75,10 +86,16 @@ spec:
               port: http
             periodSeconds: 5
           volumeMounts:
+            - name: oidc
+              mountPath: /etc/oidc
+              readOnly: true
             - name: users
               mountPath: /etc/tinyauth
               readOnly: true
       volumes:
+        - name: oidc
+          secret:
+            secretName: tinyauth-oidc
         - name: users
           secret:
             secretName: tinyauth-users

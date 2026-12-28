@@ -1,6 +1,6 @@
 #!/bin/bash
 
-set -e
+set -eo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../cluster-params.sh"
@@ -10,6 +10,15 @@ SERVICE_USER="$(k0s_service_user immich-db)"
 
 VERSION_IMMICH_HELM=0.14.0 # https://github.com/immich-app/immich-charts/releases
 VERSION_IMMICH_IMG=v4.0.0  # https://github.com/immich-app/immich/releases
+
+OIDC_SECRET="$(kubectl get secret tinyauth-oidc -n tinyauth -o jsonpath='{.data.immich}' | openssl base64 -d -A)"
+if [[ -z "$OIDC_SECRET" ]]; then
+  echo "ERROR: Install TinyAuth first to provision the Immich OIDC client." >&2
+  exit 1
+fi
+printf '%s' "$OIDC_SECRET" | k0s_apply_file_secret immich immich-oidc client-secret
+unset OIDC_SECRET
+OIDC_VERSION="$(kubectl get secret immich-oidc -n immich -o jsonpath='{.metadata.resourceVersion}')"
 
 k0s_apply_env_secret immich immich-db-auth \
   username "${SERVICE_USER}-username" \
@@ -46,6 +55,12 @@ DOCKER_CONFIG="$HELM_DOCKER_CONFIG" helm upgrade immich oci://ghcr.io/immich-app
   --version "$VERSION_IMMICH_HELM" \
   --values "$DIR/values.yaml" \
   --set-string controllers.main.containers.main.image.tag="$VERSION_IMMICH_IMG" \
+  --set-string immich.configuration.oauth.issuerUrl="https://auth.$DOMAIN_HOME" \
+  --set-string "server.defaultPodOptions.hostAliases[0].ip=$IP_PROXY" \
+  --set-string "server.defaultPodOptions.hostAliases[0].hostnames[0]=auth.$DOMAIN_HOME" \
+  --set-string "server.defaultPodOptions.annotations.oidc-version=$OIDC_VERSION" \
+  --set-string "server.ingress.main.hosts[0].host=photos.$DOMAIN_HOME" \
+  --set-string "server.ingress.main.tls[0].hosts[0]=photos.$DOMAIN_HOME" \
   --namespace immich \
   --create-namespace \
   --install
@@ -60,4 +75,3 @@ if [[ "$IMMICH_SERVER_EXISTS" -eq 1 ]]; then
     >/dev/null
 fi
 kubectl rollout status deployment/immich-server --namespace immich --timeout=300s
-k0s_run_installer "$DIR/scripts/reconcile-library.sh"

@@ -1,5 +1,13 @@
 immich:
   configuration:
+    oauth:
+      enabled: true
+      clientId: immich
+      buttonText: Sign in with TinyAuth
+      autoRegister: false
+      autoLaunch: true
+    passwordLogin:
+      enabled: false
     backup:
       database:
         enabled: false
@@ -22,6 +30,11 @@ server:
       containers:
         main:
           env:
+            IMMICH_CONFIG_OAUTH_CLIENT_SECRET:
+              valueFrom:
+                secretKeyRef:
+                  name: immich-oidc
+                  key: client-secret
             DB_HOSTNAME: immich-postgres
             DB_USERNAME:
               valueFrom:
@@ -39,14 +52,14 @@ server:
       enabled: true
       className: traefik
       hosts:
-        - host: photos.home.justinricheson.com
+        - host: ""
           paths:
             - path: /
               service:
                 identifier: main
       tls:
         - hosts:
-            - photos.home.justinricheson.com
+            - ""
           secretName: wildcard-tls
   persistence:
     # Keep upload and library together on the NAS under /data.
