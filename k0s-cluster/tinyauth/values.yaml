@@ -1,8 +1,17 @@
 app:
   name: tinyauth
 
-ingress:
-  dnsName: ""
+homeDomain: ""
+
+# Only the common account can access these hosts. Empty prefix is the dashboard.
+adminHosts:
+  dashboard: ""
+  longhorn: storage
+  go2rtc: cams
+  zigbee: zigbee
+  frigate: nvr
+  grafana: grafana
+  syncthing: syncthing
 
 cert:
   dnsName: ""
@@ -11,4 +20,5 @@ deployment:
   image:
     repository: ghcr.io/tinyauthapp/tinyauth
   usersVersion: ""
+  backendVersion: ""
   sessionSeconds: 86400

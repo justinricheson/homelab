@@ -6,7 +6,7 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: {{ .Values.ingress.dnsName | quote }}
+    - host: {{ printf "auth.%s" .Values.homeDomain | quote }}
       http:
         paths:
           - path: /
@@ -18,5 +18,5 @@ spec:
                   number: 3000
   tls:
     - hosts:
-        - {{ .Values.ingress.dnsName | quote }}
+        - {{ printf "auth.%s" .Values.homeDomain | quote }}
       secretName: wildcard-tls

@@ -1,9 +1,13 @@
 config: |
   version: 0.18-0
   auth:
-    enabled: true
-    session_length: 604800
-    #reset_admin_password: true
+    enabled: false
+  proxy:
+    header_map:
+      user: Remote-User
+      # Frigate's nginx only forwards allowlisted headers to /auth.
+      role: Remote-Groups
+    default_role: viewer
   tls:
     enabled: false
   mqtt:

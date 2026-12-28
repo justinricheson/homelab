@@ -15,6 +15,7 @@ echo -e "\n\nInstalling grafana-prep"
 echo -e "=========================================================================================="
 helm upgrade grafana-prep "$DIR/prep" \
   --values "$DIR/prep/values.yaml" \
+  --set-string ingress.dnsName="grafana.$DOMAIN_HOME" \
   --namespace grafana \
   --create-namespace \
   --install

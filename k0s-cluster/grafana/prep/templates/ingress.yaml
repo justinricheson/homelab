@@ -1,9 +1,12 @@
----
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: {{ .Values.app.name }}
   namespace: {{ .Release.Namespace }}
+  annotations:
+    # Prefer the protected route while the previous post release still owns its Ingress.
+    traefik.ingress.kubernetes.io/router.priority: "100"
+    traefik.ingress.kubernetes.io/router.middlewares: {{ .Release.Namespace }}-{{ .Values.app.name }}-auth@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:
@@ -14,9 +17,9 @@ spec:
         pathType: Prefix
         backend:
           service:
-            name: "frigate"
+            name: {{ .Values.app.name }}
             port:
-              number: 8971
+              number: 80
   tls:
   - hosts:
     - {{ .Values.ingress.dnsName }}

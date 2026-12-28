@@ -42,10 +42,7 @@ spec:
             failureThreshold: 3
           env:
             - name: STGUI_USER
-              valueFrom:
-                secretKeyRef:
-                  name: syncthing-gui-auth
-                  key: username
+              value: tinyauth
             - name: STGUI_PASSWORD
               valueFrom:
                 secretKeyRef:

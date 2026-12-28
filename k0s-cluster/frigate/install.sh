@@ -17,6 +17,7 @@ echo -e "\n\nInstalling frigate-prep"
 echo -e "=========================================================================================="
 helm upgrade frigate-prep "$DIR/prep" \
   --values "$DIR/prep/values.yaml" \
+  --set-string ingress.dnsName="nvr.$DOMAIN_HOME" \
   --set-string volumes.media.share="$NAS_SHARE_MEDIA_SMB_URI" \
   --namespace frigate \
   --create-namespace \
@@ -40,20 +41,7 @@ helm upgrade frigate blakeblackshear/frigate \
   --create-namespace \
   --install
 
-echo "Waiting for Frigate before reconciling its user"
 kubectl rollout status --namespace frigate deployment/frigate --timeout=5m
-
-FRIGATE_USERNAME="$(k0s_secret_get common-username)"
-FRIGATE_PASSWORD="$(k0s_secret_get common-password)"
-case "$FRIGATE_USERNAME$FRIGATE_PASSWORD" in
-  *$'\n'*|*$'\r'*)
-    echo "ERROR: Frigate username and password must be single-line values." >&2
-    exit 1
-    ;;
-esac
-printf '%s\n%s\n' "$FRIGATE_USERNAME" "$FRIGATE_PASSWORD" \
-  | kubectl exec --namespace frigate -i deployment/frigate -c frigate -- \
-      python3 -c "$(cat "$DIR/scripts/provision-user.py")"
 
 echo -e "\n\nInstalling frigate-post"
 echo -e "=========================================================================================="

@@ -10,9 +10,14 @@ k0s_secrets_init
 VERSION_SYNCTHING_IMG=2.2.0 # https://github.com/syncthing/syncthing/releases
 VERSION_SMB_CSI_HELM=1.20.4 # https://github.com/kubernetes-csi/csi-driver-smb - helm search repo csi-driver-smb/csi-driver-smb --versions | head -5
 
-k0s_apply_env_secret syncthing syncthing-gui-auth \
-  username common-username \
-  password common-password
+# Keep direct GUI requests authenticated with a dedicated backend credential.
+BACKEND_PASSWORD="$(kubectl get secret syncthing-backend -n tinyauth -o jsonpath='{.data.password}' | openssl base64 -d -A)"
+if [[ ! "$BACKEND_PASSWORD" =~ ^[a-f0-9]{64}$ ]]; then
+  echo "ERROR: Install tinyauth first to provision the Syncthing backend credential." >&2
+  exit 1
+fi
+printf '%s' "$BACKEND_PASSWORD" | k0s_apply_file_secret syncthing syncthing-gui-auth password
+unset BACKEND_PASSWORD
 k0s_apply_env_secret syncthing nas-readwrite-auth \
   username nas-readwrite-username \
   password nas-readwrite-password

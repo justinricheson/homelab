@@ -8,3 +8,6 @@ volumes:
     size: 200Gi # Static SMB PV/PVC matching only; not a NAS quota.
     share: ""
     subDir: frigate
+
+ingress:
+  dnsName: ""

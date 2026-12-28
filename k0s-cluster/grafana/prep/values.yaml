@@ -1,2 +1,5 @@
 app:
-  name: grafana-prep
+  name: grafana
+
+ingress:
+  dnsName: ""

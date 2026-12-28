@@ -6,6 +6,3 @@ job:
 
 cert:
   dnsName: ""
-
-ingress:
-  dnsName: grafana.home.justinricheson.com

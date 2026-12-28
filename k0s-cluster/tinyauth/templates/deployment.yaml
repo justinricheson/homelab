@@ -17,6 +17,7 @@ spec:
         app: {{ .Values.app.name }}
       annotations:
         homelab.justinricheson.com/users-version: {{ .Values.deployment.usersVersion | quote }}
+        homelab.justinricheson.com/backend-version: {{ .Values.deployment.backendVersion | quote }}
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
@@ -29,7 +30,29 @@ spec:
               drop: ["ALL"]
           env:
             - name: TINYAUTH_APPURL
-              value: "https://{{ .Values.ingress.dnsName }}"
+              value: "https://auth.{{ .Values.homeDomain }}"
+            - name: TINYAUTH_LABELPROVIDER
+              value: "none"
+            - name: TINYAUTH_AUTH_ACLS_POLICY
+              value: deny
+            {{- range $app, $prefix := .Values.adminHosts }}
+            - name: TINYAUTH_APPS_{{ $app | upper }}_CONFIG_DOMAIN
+              value: "{{ if $prefix }}{{ $prefix }}.{{ end }}{{ $.Values.homeDomain }}"
+            - name: TINYAUTH_APPS_{{ $app | upper }}_USERS_ALLOW
+              valueFrom:
+                secretKeyRef:
+                  name: tinyauth-admin
+                  key: username
+            {{- end }}
+            - name: TINYAUTH_APPS_FRIGATE_RESPONSE_HEADERS
+              value: "Remote-Groups=admin"
+            - name: TINYAUTH_APPS_SYNCTHING_RESPONSE_BASICAUTH_USERNAME
+              value: tinyauth
+            - name: TINYAUTH_APPS_SYNCTHING_RESPONSE_BASICAUTH_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: syncthing-backend
+                  key: password
             - name: TINYAUTH_AUTH_USERSFILE
               value: /etc/tinyauth/users
             - name: TINYAUTH_AUTH_SECURECOOKIE

@@ -38,6 +38,11 @@ envValueFrom:
       key: admin-token
 
 grafana.ini:
+  auth.proxy:
+    enabled: true
+    header_name: Remote-User
+    header_property: username
+    auto_sign_up: false
   dashboards:
     default_home_dashboard_path: /var/lib/grafana/dashboards/default/nas-backup-status.json
 
