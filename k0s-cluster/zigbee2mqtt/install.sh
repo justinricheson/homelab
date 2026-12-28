@@ -23,5 +23,3 @@ helm upgrade zigbee2mqtt "$DIR" \
   --namespace zigbee2mqtt \
   --create-namespace \
   --install
-
-k0s_apply_basic_auth_secret zigbee2mqtt zigbee2mqtt-auth-secret common-username common-password

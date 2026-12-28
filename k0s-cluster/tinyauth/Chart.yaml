@@ -1,0 +1,7 @@
+apiVersion: v2
+name: tinyauth
+description: A Helm chart for tinyauth
+type: application
+
+version: 0.1.0
+appVersion: "v5.2.0" # https://github.com/tinyauthapp/tinyauth/releases

@@ -134,7 +134,7 @@ k0s_apply_file_secret() {
   echo "Applied Secret $namespace/$name"
 }
 
-# Build a Traefik-compatible bcrypt users file without placing the password in argv.
+# Build a bcrypt htpasswd users file without placing the password in argv.
 k0s_apply_basic_auth_secret() {
   local namespace="$1" name="$2" username_field="$3" password_field="$4"
   local username password existing_users

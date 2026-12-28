@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.app.name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  # Sessions are in memory. Keep a single active instance during rotation.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: {{ .Values.app.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.app.name }}
+      annotations:
+        homelab.justinricheson.com/users-version: {{ .Values.deployment.usersVersion | quote }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: {{ .Values.app.name }}
+          image: {{ .Values.deployment.image.repository }}:{{ .Chart.AppVersion }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: TINYAUTH_APPURL
+              value: "https://{{ .Values.ingress.dnsName }}"
+            - name: TINYAUTH_AUTH_USERSFILE
+              value: /etc/tinyauth/users
+            - name: TINYAUTH_AUTH_SECURECOOKIE
+              value: "true"
+            - name: TINYAUTH_AUTH_SESSIONEXPIRY
+              value: {{ .Values.deployment.sessionSeconds | quote }}
+            - name: TINYAUTH_AUTH_SESSIONMAXLIFETIME
+              value: {{ .Values.deployment.sessionSeconds | quote }}
+            - name: TINYAUTH_DATABASE_DRIVER
+              value: memory
+            - name: TINYAUTH_ANALYTICS_ENABLED
+              value: "false"
+          ports:
+            - name: http
+              containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /api/healthz
+              port: http
+            periodSeconds: 5
+          volumeMounts:
+            - name: users
+              mountPath: /etc/tinyauth
+              readOnly: true
+      volumes:
+        - name: users
+          secret:
+            secretName: tinyauth-users

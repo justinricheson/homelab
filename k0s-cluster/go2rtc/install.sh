@@ -23,5 +23,3 @@ helm upgrade go2rtc "$DIR" \
   --namespace go2rtc \
   --create-namespace \
   --install
-
-k0s_apply_basic_auth_secret go2rtc go2rtc-auth-secret common-username common-password

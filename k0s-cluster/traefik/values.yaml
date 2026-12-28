@@ -17,8 +17,8 @@ extraObjects:
     metadata:
       name: dashboard-auth
     spec:
-      basicAuth:
-        secret: traefik-auth-secret
+      forwardAuth:
+        address: http://tinyauth.tinyauth.svc.cluster.local:3000/api/auth/traefik
   - apiVersion: traefik.io/v1alpha1
     kind: TLSStore
     metadata:

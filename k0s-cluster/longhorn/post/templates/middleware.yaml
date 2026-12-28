@@ -4,6 +4,5 @@ metadata:
   name: {{ .Values.app.name }}-auth
   namespace: {{ .Release.Namespace }}
 spec:
-  basicAuth:
-    secret: {{ .Values.app.name }}-auth-secret
-    removeHeader: true
+  forwardAuth:
+    address: http://tinyauth.tinyauth.svc.cluster.local:3000/api/auth/traefik

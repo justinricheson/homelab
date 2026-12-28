@@ -42,4 +42,3 @@ helm upgrade longhorn-post "$DIR/post" \
   --namespace longhorn-system \
   --create-namespace \
   --install
-k0s_apply_basic_auth_secret longhorn-system longhorn-ui-auth-secret common-username common-password
