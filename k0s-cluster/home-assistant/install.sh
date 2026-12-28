@@ -5,8 +5,9 @@ set -o pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../cluster-params.sh"
-source "$DIR/../secrets.sh"
+source "$DIR/../users.sh"
 k0s_secrets_init
+SERVICE_USER="$(k0s_service_user home-assistant)"
 
 VERSION_HA_HELM=0.3.96 # https://github.com/pajikos/home-assistant-helm-chart - helm search repo pajikos/home-assistant --versions | grep -v 'alpha\|beta\|rc' | head -5
 
@@ -36,10 +37,10 @@ kubectl wait --namespace home-assistant \
   -l app.kubernetes.io/instance=home-assistant \
   --timeout=10m
 
-HA_USERNAME="$(k0s_secret_get user-01-username)"
-HA_PASSWORD="$(k0s_secret_get user-01-password)"
+HA_USERNAME="$(k0s_secret_get "${SERVICE_USER}-username")"
+HA_PASSWORD="$(k0s_secret_get "${SERVICE_USER}-password")"
 HA_OLD_PASSWORD=""
-if HA_OLD_PASSWORD="$(k0s_secret_get user-01-password-old 2>/dev/null)"; then
+if HA_OLD_PASSWORD="$(k0s_secret_get "${SERVICE_USER}-password-old" 2>/dev/null)"; then
   :
 fi
 case "$HA_USERNAME$HA_PASSWORD$HA_OLD_PASSWORD" in

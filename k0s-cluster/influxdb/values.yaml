@@ -6,6 +6,5 @@ persistence:
 adminUser:
   organization: "home"
   bucket: "home"
-  user: "admin"
   retention_policy: "0s"
   existingSecret: influxdb-influxdb2-auth

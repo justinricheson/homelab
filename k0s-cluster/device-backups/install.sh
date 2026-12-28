@@ -4,8 +4,9 @@ set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../cluster-params.sh"
-source "$DIR/../secrets.sh"
+source "$DIR/../users.sh"
 k0s_secrets_init
+SERVICE_USER="$(k0s_service_user device-backups)"
 
 VERSION_DEVICE_BACKUPS_PYTHON_IMG=3.15.3-slim-bookworm # https://hub.docker.com/_/python/tags?name=slim-bookworm
 VERSION_DEVICE_BACKUPS_MOSQUITTO_IMG=2.1.4-alpine # https://hub.docker.com/_/eclipse-mosquitto/tags
@@ -14,11 +15,11 @@ k0s_apply_env_secret device-backups nas-readwrite-auth \
   username nas-readwrite-username \
   password nas-readwrite-password
 k0s_apply_env_secret device-backups udm-se-auth \
-  username user-01-username \
-  password user-01-password
+  username "${SERVICE_USER}-username" \
+  password "${SERVICE_USER}-password"
 k0s_apply_env_secret device-backups garage-camera-auth \
-  username user-01-username \
-  password user-01-password
+  username "${SERVICE_USER}-username" \
+  password "${SERVICE_USER}-password"
 
 echo -e "\n\nInstalling device-backups"
 echo -e "=========================================================================================="

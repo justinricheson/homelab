@@ -4,12 +4,13 @@ set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../cluster-params.sh"
-source "$DIR/../secrets.sh"
+source "$DIR/../users.sh"
 k0s_secrets_init
+SERVICE_USER="$(k0s_service_user technitium)"
 k0s_apply_env_secret technitium-dns technitium-dns-auth \
-  username user-01-username \
-  current-password user-01-password-old \
-  new-password user-01-password
+  username "${SERVICE_USER}-username" \
+  current-password "${SERVICE_USER}-password-old" \
+  new-password "${SERVICE_USER}-password"
 
 VERSION_TECHNITIUM_IMG=15.6.2        # https://technitium.com/dns                            - curl -s "https://hub.docker.com/v2/repositories/technitium/dns-server/tags/?page_size=100" | jq -r '.results[].name' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -5
 VERSION_TECHNITIUM_CONFIG_IMG=v3.1.0 # https://github.com/ashtonian/technitium-configurator  - curl -s "https://api.github.com/repos/ashtonian/technitium-configurator/tags" | jq -r '.[].name' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -5

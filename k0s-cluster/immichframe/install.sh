@@ -4,13 +4,14 @@ set -eo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../cluster-params.sh"
-source "$DIR/../secrets.sh"
+source "$DIR/../users.sh"
 k0s_secrets_init
+SERVICE_USER="$(k0s_service_user immich:admin)"
 
 FRAME_HOST="frame.$DOMAIN_HOME"
 FRAME_AUTH="$(k0s_secret_get immichframe-auth-secret)"
-IMMICH_USERNAME="$(k0s_secret_get user-01-username)"
-IMMICH_PASSWORD="$(k0s_secret_get user-01-password)"
+IMMICH_USERNAME="$(k0s_secret_get "${SERVICE_USER}-username")"
+IMMICH_PASSWORD="$(k0s_secret_get "${SERVICE_USER}-password")"
 
 # Keep the Immich API key and tablet secret out of Helm release history.
 k0s_ensure_namespace immichframe

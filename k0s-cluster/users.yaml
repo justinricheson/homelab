@@ -1,10 +1,15 @@
 # KeePass keys are <id>-username and <id>-password. Keep login names out of Git.
-# user-01 also owns the local admin accounts and uses user-01-password-old for rotation.
+# For a single provisioning login, the first matching user in this list is used.
+# The first immich:admin owns the NAS library. Rotation uses <id>-password-old.
 users:
   user-01:
-    groups: [admins, family]
+    groups: [admins, family, local]
   user-02:
     groups: [family]
+
+# Highest precedence first when a user inherits multiple roles for a service.
+roles:
+  immich: [admin, viewer]
 
 groups:
   # Access to these dashboards can grant full administrative control.
@@ -18,6 +23,14 @@ groups:
       - zigbee2mqtt
       - syncthing
       - technitium # Local administrator until OIDC is configured.
+      - immich:admin # Full access, preserve the owner's existing upload quota.
   family:
     services:
-      - immich # Local viewers with uploads disabled, except for the owner.
+      - immich:viewer # Shared timeline, zero upload quota. Admin takes precedence.
+  # Local credentials, independent of dashboard permissions.
+  local:
+    services:
+      - home-assistant
+      - influxdb
+      - immich-db
+      - device-backups

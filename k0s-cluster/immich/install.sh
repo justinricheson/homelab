@@ -4,15 +4,16 @@ set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../cluster-params.sh"
-source "$DIR/../secrets.sh"
+source "$DIR/../users.sh"
 k0s_secrets_init
+SERVICE_USER="$(k0s_service_user immich-db)"
 
 VERSION_IMMICH_HELM=0.14.0 # https://github.com/immich-app/immich-charts/releases
 VERSION_IMMICH_IMG=v4.0.0  # https://github.com/immich-app/immich/releases
 
 k0s_apply_env_secret immich immich-db-auth \
-  username user-01-username \
-  password user-01-password
+  username "${SERVICE_USER}-username" \
+  password "${SERVICE_USER}-password"
 k0s_apply_env_secret immich nas-readonly-auth \
   username nas-readonly-username \
   password nas-readonly-password

@@ -1,11 +1,12 @@
 #!/bin/bash
 set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/../../../secrets.sh"
+source "$DIR/../../../users.sh"
 k0s_secrets_init
+SERVICE_USER="$(k0s_service_user influxdb)"
 NAMESPACE="influxdb"
-INFLUX_USERNAME="$(k0s_secret_get user-01-username)"
-INFLUX_PASSWORD="$(k0s_secret_get user-01-password)"
+INFLUX_USERNAME="$(k0s_secret_get "${SERVICE_USER}-username")"
+INFLUX_PASSWORD="$(k0s_secret_get "${SERVICE_USER}-password")"
 
 kubectl rollout status statefulset/influxdb-influxdb2 -n "$NAMESPACE" --timeout=5m
 kubectl wait --for=condition=Ready pod -l app.kubernetes.io/name=influxdb2 \

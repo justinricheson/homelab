@@ -4,17 +4,16 @@ set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../../cluster-params.sh"
-source "$DIR/../../secrets.sh"
+source "$DIR/../../users.sh"
 k0s_secrets_init
 
-ADMIN_USERNAME="$(k0s_secret_get user-01-username)"
-ADMIN_PASSWORD="$(k0s_secret_get user-01-password)"
-ADMIN_OLD_PASSWORD="$(k0s_secret_get user-01-password-old)"
+ADMIN_ID="$(k0s_service_user immich:admin)"
+ADMIN_USERNAME="$(k0s_secret_get "$ADMIN_ID-username")"
+ADMIN_PASSWORD="$(k0s_secret_get "$ADMIN_ID-password")"
 IMMICH_EMAIL="${ADMIN_USERNAME}@${DOMAIN_HOME}"
-ACCESS="$(k0s_user_access)"
-VIEWER_IDS="$(jq -r 'to_entries[] | select(.key != "user-01" and (.value | index("immich"))) | .key' <<< "$ACCESS")"
+ACCOUNTS="$(k0s_user_access immich)"
+MEMBER_IDS="$(jq -r --arg owner "$ADMIN_ID" 'keys_unsorted[] | select(. != $owner)' <<< "$ACCOUNTS")"
 IMMICH_API_URL="https://photos.${DOMAIN_HOME}/api"
-VIEWER_NAME="Immich Viewer"
 LIBRARY_NAME="NAS Photos"
 LIBRARY_IMPORT_PATHS='["/external"]'
 LIBRARY_EXCLUSION_PATTERNS="$(kubectl get configmap immich-external-library-config --namespace immich -o jsonpath='{.data.exclusionPatterns}')"
@@ -113,6 +112,7 @@ LOGIN_PASSWORD="$(json_string "$ADMIN_PASSWORD")"
 LOGIN_PAYLOAD="$(printf '{"email":%s,"password":%s}' \
   "$LOGIN_EMAIL" "$LOGIN_PASSWORD")"
 if ! api_request POST /auth/login "$LOGIN_PAYLOAD" true; then
+  ADMIN_OLD_PASSWORD="$(k0s_secret_get "$ADMIN_ID-password-old")"
   if [[ "$ADMIN_OLD_PASSWORD" == "$ADMIN_PASSWORD" ]]; then
     echo "ERROR: Immich admin login failed with the current KeePass password." >&2
     exit 1
@@ -140,44 +140,45 @@ fi
 ACCESS_TOKEN="$(jq -er '.accessToken | select(type == "string" and length > 0)' <<< "$API_BODY")"
 IMMICH_USER_ID="$(jq -er '.userId | select(type == "string" and length > 0)' <<< "$API_BODY")"
 
-# Non-owner members get a zero-byte upload quota and the owner's shared timeline.
-for id in $VIEWER_IDS; do
-  VIEWER_USERNAME="$(k0s_secret_get "$id-username")"
-  VIEWER_PASSWORD="$(k0s_secret_get "$id-password")"
-  VIEWER_EMAIL="${VIEWER_USERNAME}@${DOMAIN_HOME}"
+# The provisioning account owns the library. Reconcile the remaining accounts by role.
+for id in $MEMBER_IDS; do
+  ROLE="$(jq -er --arg id "$id" '.[$id].immich' <<< "$ACCOUNTS")"
+  MEMBER_USERNAME="$(k0s_secret_get "$id-username")"
+  MEMBER_PASSWORD="$(k0s_secret_get "$id-password")"
+  MEMBER_EMAIL="${MEMBER_USERNAME}@${DOMAIN_HOME}"
   api_request GET /admin/users
-  VIEWER_USERS="$(printf '%s\n%s' "$(json_string "$VIEWER_EMAIL")" "$API_BODY" | jq -sc '
-    (.[0] | ascii_downcase) as $email | [.[1][] | select((.email | ascii_downcase) == $email)]')"
-  VIEWER_COUNT="$(jq -r 'length' <<< "$VIEWER_USERS")"
-  if [[ "$VIEWER_COUNT" -gt 1 ]]; then
-    echo "ERROR: More than one Immich user matches the viewer email; resolve duplicates first." >&2
-    exit 1
-  fi
-
-  VIEWER_EMAIL_JSON="$(json_string "$VIEWER_EMAIL")"
-  VIEWER_NAME_JSON="$(json_string "$VIEWER_NAME")"
-  VIEWER_PASSWORD_JSON="$(json_string "$VIEWER_PASSWORD")"
-  if [[ "$VIEWER_COUNT" -eq 0 ]]; then
-    VIEWER_PAYLOAD="$(printf '{"email":%s,"name":%s,"password":%s,"quotaSizeInBytes":0,"shouldChangePassword":false,"isAdmin":false}' \
-      "$VIEWER_EMAIL_JSON" "$VIEWER_NAME_JSON" "$VIEWER_PASSWORD_JSON")"
-    api_request POST /admin/users "$VIEWER_PAYLOAD"
-    VIEWER_ID="$(jq -er '.id | select(type == "string" and length > 0)' <<< "$API_BODY")"
-    echo "Created the Immich viewer account with uploads disabled."
+  MATCH="$(printf '%s\n%s' "$(json_string "$MEMBER_EMAIL")" "$API_BODY" | jq -sc '
+    (.[0] | ascii_downcase) as $email | [.[1][] | select((.email | ascii_downcase) == $email)]
+    | if length > 1 then error("Ambiguous Immich account") else .[0] end')"
+  MEMBER_ID="$(jq -r '.id // empty' <<< "$MATCH")"
+  case "$ROLE" in
+    admin)
+      PROFILE='{"name":"Immich Admin","isAdmin":true}'
+      # Remove the zero-byte viewer restriction on promotion. Preserve other quotas.
+      if jq -e '.quotaSizeInBytes == 0' <<< "$MATCH" >/dev/null; then
+        PROFILE="$(jq '.quotaSizeInBytes = null' <<< "$PROFILE")"
+      fi
+      ;;
+    viewer)
+      PROFILE='{"name":"Immich Viewer","isAdmin":false,"quotaSizeInBytes":0}'
+      ;;
+    *) echo "ERROR: Unsupported Immich role for $id." >&2; exit 1 ;;
+  esac
+  PAYLOAD="$(printf '%s\n%s' "$PROFILE" "$(json_string "$MEMBER_PASSWORD")" | jq -sc '
+    .[0] + {password: .[1], shouldChangePassword: false}')"
+  if [[ -z "$MEMBER_ID" ]]; then
+    PAYLOAD="$(printf '%s\n%s' "$PAYLOAD" "$(json_string "$MEMBER_EMAIL")" | jq -sc '.[0] + {email: .[1]}')"
+    api_request POST /admin/users "$PAYLOAD"
+    MEMBER_ID="$(jq -er '.id | select(type == "string" and length > 0)' <<< "$API_BODY")"
   else
-    if jq -e '.[0].isAdmin' <<< "$VIEWER_USERS" >/dev/null; then
-      echo "ERROR: Refusing to convert an Immich administrator into a viewer." >&2
-      exit 1
-    fi
-    VIEWER_ID="$(jq -er '.[0].id | select(type == "string" and length > 0)' <<< "$VIEWER_USERS")"
-    VIEWER_PAYLOAD="$(printf '{"name":%s,"password":%s,"quotaSizeInBytes":0,"shouldChangePassword":false,"isAdmin":false}' \
-      "$VIEWER_NAME_JSON" "$VIEWER_PASSWORD_JSON")"
-    api_request PUT "/admin/users/${VIEWER_ID}" "$VIEWER_PAYLOAD"
-    echo "Reconciled the Immich viewer account with uploads disabled."
+    api_request PUT "/admin/users/$MEMBER_ID" "$PAYLOAD"
   fi
+  echo "Reconciled Immich $ROLE account for $id."
+  if [[ "$ROLE" != viewer ]]; then continue; fi
 
   api_request GET '/partners?direction=shared-by'
-  if ! jq -e --arg id "$VIEWER_ID" 'any(.[]; .id == $id)' <<< "$API_BODY" >/dev/null; then
-    PARTNER_PAYLOAD="$(jq -cn --arg sharedWithId "$VIEWER_ID" '{sharedWithId: $sharedWithId}')"
+  if ! jq -e --arg id "$MEMBER_ID" 'any(.[]; .id == $id)' <<< "$API_BODY" >/dev/null; then
+    PARTNER_PAYLOAD="$(jq -cn --arg sharedWithId "$MEMBER_ID" '{sharedWithId: $sharedWithId}')"
     api_request POST /partners "$PARTNER_PAYLOAD"
     echo "Shared the administrator's Immich library with the viewer account."
   else
@@ -185,11 +186,11 @@ for id in $VIEWER_IDS; do
   fi
 
   api_request GET '/partners?direction=shared-by'
-  if ! jq -e --arg id "$VIEWER_ID" 'any(.[]; .id == $id and .inTimeline == true)' <<< "$API_BODY" >/dev/null; then
+  if ! jq -e --arg id "$MEMBER_ID" 'any(.[]; .id == $id and .inTimeline == true)' <<< "$API_BODY" >/dev/null; then
     ADMIN_ACCESS_TOKEN="$ACCESS_TOKEN"
-    VIEWER_LOGIN_PAYLOAD="$(printf '{"email":%s,"password":%s}' \
-      "$VIEWER_EMAIL_JSON" "$VIEWER_PASSWORD_JSON")"
-    api_request POST /auth/login "$VIEWER_LOGIN_PAYLOAD"
+    MEMBER_LOGIN_PAYLOAD="$(printf '{"email":%s,"password":%s}' \
+      "$(json_string "$MEMBER_EMAIL")" "$(json_string "$MEMBER_PASSWORD")")"
+    api_request POST /auth/login "$MEMBER_LOGIN_PAYLOAD"
     ACCESS_TOKEN="$(jq -er '.accessToken | select(type == "string" and length > 0)' <<< "$API_BODY")"
     api_request PUT "/partners/${IMMICH_USER_ID}" '{"inTimeline":true}'
     ACCESS_TOKEN="$ADMIN_ACCESS_TOKEN"

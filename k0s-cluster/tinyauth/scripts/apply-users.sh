@@ -2,7 +2,7 @@
 set -eo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/../../secrets.sh"
+source "$DIR/../../users.sh"
 k0s_secrets_init
 
 access="$(k0s_user_access)"
@@ -37,7 +37,7 @@ unset password
 printf '%s' "$users" | jq -Rs --argjson access "$access" '
   [split("\n")[] | select(length > 0) | split(":")] as $rows |
   ($rows | map(.[1] + ":" + .[2]) | join("\n")) as $users |
-  [$rows[] as [$id, $name] | $access[$id][] | {service: ., name: $name}] |
+  [$rows[] as [$id, $name] | ($access[$id] | keys[]) | {service: ., name: $name}] |
   group_by(.service) | map({key: ("allow-" + .[0].service), value: (map(.name) | join(",") | @base64)}) |
   {apiVersion:"v1", kind:"Secret", metadata:{name:"tinyauth-users", namespace:"tinyauth"},
    type:"Opaque", data:(from_entries + {users: ($users | @base64)})}
