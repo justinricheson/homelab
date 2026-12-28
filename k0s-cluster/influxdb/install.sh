@@ -4,7 +4,7 @@ set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../cluster-params.sh"
-source "$DIR/../scripts/secrets.sh"
+source "$DIR/../secrets.sh"
 k0s_secrets_init
 
 VERSION_INFLUXDB_HELM=2.1.2 # https://www.influxdata.com/products/influxdb - helm search repo influxdata/influxdb2 --versions | grep -v 'alpha\|beta\|rc' | head -5

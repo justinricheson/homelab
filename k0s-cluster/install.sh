@@ -4,7 +4,7 @@ set -e
 
 export KUBECONFIG="$HOME/.kube/config"
 DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/scripts/secrets.sh"
+source "$DIR/secrets.sh"
 k0s_secrets_init
 
 "$DIR/_cluster/scripts/tag-nodes.sh"

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/../../scripts/secrets.sh"
+source "$DIR/../../secrets.sh"
 k0s_ensure_namespace telegraf
 
 kubectl get secret influxdb-influxdb2-auth -n influxdb -o json \

@@ -4,7 +4,7 @@ set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../cluster-params.sh"
-source "$DIR/../scripts/secrets.sh"
+source "$DIR/../secrets.sh"
 k0s_secrets_init
 
 VERSION_SMB_CSI_HELM=1.20.4  # https://github.com/kubernetes-csi/csi-driver-smb - helm search repo csi-driver-smb/csi-driver-smb --versions | head -5

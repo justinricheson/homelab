@@ -4,7 +4,7 @@ set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../cluster-params.sh"
-source "$DIR/../scripts/secrets.sh"
+source "$DIR/../secrets.sh"
 k0s_secrets_init
 
 VERSION_GRAFANA_HELM=15.0.0 # https://github.com/grafana-community/helm-charts - helm search repo grafana-community/grafana --versions | head -5

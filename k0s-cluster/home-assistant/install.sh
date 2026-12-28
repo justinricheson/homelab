@@ -5,7 +5,7 @@ set -o pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../cluster-params.sh"
-source "$DIR/../scripts/secrets.sh"
+source "$DIR/../secrets.sh"
 k0s_secrets_init
 
 VERSION_HA_HELM=0.3.96 # https://github.com/pajikos/home-assistant-helm-chart - helm search repo pajikos/home-assistant --versions | grep -v 'alpha\|beta\|rc' | head -5

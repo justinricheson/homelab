@@ -4,7 +4,7 @@
 # Keep secrets in memory and never enable shell tracing in callers.
 set -o pipefail
 
-source "$(dirname "${BASH_SOURCE[0]}")/../../keepass.env"
+source "$(dirname "${BASH_SOURCE[0]}")/../keepass.env"
 
 k0s_secrets_init() {
   if [[ -n "${K0S_SECRET_NOTES_FD:-}" ]]; then

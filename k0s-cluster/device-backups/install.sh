@@ -4,7 +4,7 @@ set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../cluster-params.sh"
-source "$DIR/../scripts/secrets.sh"
+source "$DIR/../secrets.sh"
 k0s_secrets_init
 
 VERSION_DEVICE_BACKUPS_PYTHON_IMG=3.15.3-slim-bookworm # https://hub.docker.com/_/python/tags?name=slim-bookworm

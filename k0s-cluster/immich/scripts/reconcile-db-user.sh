@@ -3,7 +3,7 @@
 set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/../../scripts/secrets.sh"
+source "$DIR/../../secrets.sh"
 k0s_secrets_init
 
 NAMESPACE=immich
