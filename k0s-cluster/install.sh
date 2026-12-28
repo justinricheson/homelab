@@ -11,8 +11,6 @@ k0s_secrets_init
 
 helm repo update
 
-k0s_run_installer "$DIR/kyverno/install.sh"
-
 k0s_run_installer "$DIR/metallb/install.sh"
 
 k0s_run_installer "$DIR/cert-manager/install.sh"
