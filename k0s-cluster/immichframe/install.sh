@@ -17,7 +17,7 @@ k0s_ensure_namespace immichframe
 PREVIOUS="$(kubectl get secret immichframe-settings --namespace immichframe \
   --ignore-not-found -o jsonpath='{.data.Settings\.json}')"
 SETTINGS="$(printf '%s\0%s\0%s\0%s' "$IMMICH_USERNAME@$DOMAIN_HOME" "$IMMICH_PASSWORD" "$FRAME_AUTH" "$PREVIOUS" \
-  | python3 "$DIR/provision.py" "photos.$DOMAIN_HOME")"
+  | python3 "$DIR/scripts/provision.py" "photos.$DOMAIN_HOME")"
 printf '%s' "$SETTINGS" | k0s_apply_file_secret immichframe immichframe-settings Settings.json
 unset SETTINGS PREVIOUS IMMICH_PASSWORD FRAME_AUTH
 SETTINGS_VERSION="$(kubectl get secret immichframe-settings --namespace immichframe \

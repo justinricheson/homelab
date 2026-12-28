@@ -5,7 +5,7 @@ metadata:
   namespace: {{ .Release.Namespace }}
 data:
   bootstrap.sh: |-
-{{ .Files.Get "files/bootstrap.sh" | indent 4 }}
+{{ .Files.Get "scripts/bootstrap.sh" | indent 4 }}
   devices.tsv: |
 {{- range .Values.devices }}
 {{- if not (regexMatch "^[A-Z0-9-]+$" .id) }}

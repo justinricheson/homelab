@@ -53,7 +53,7 @@ case "$FRIGATE_USERNAME$FRIGATE_PASSWORD" in
 esac
 printf '%s\n%s\n' "$FRIGATE_USERNAME" "$FRIGATE_PASSWORD" \
   | kubectl exec --namespace frigate -i deployment/frigate -c frigate -- \
-      python3 -c "$(cat "$DIR/provision-user.py")"
+      python3 -c "$(cat "$DIR/scripts/provision-user.py")"
 
 echo -e "\n\nInstalling frigate-post"
 echo -e "=========================================================================================="

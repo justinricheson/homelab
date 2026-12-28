@@ -57,4 +57,4 @@ if [[ -z "$HA_POD" ]]; then
 fi
 printf '%s\0%s\0%s' "$HA_USERNAME" "$HA_PASSWORD" "$HA_OLD_PASSWORD" \
   | kubectl exec --namespace home-assistant -i "$HA_POD" -- \
-      python3 -c "$(cat "$DIR/provision-owner.py")"
+      python3 -c "$(cat "$DIR/scripts/provision-owner.py")"

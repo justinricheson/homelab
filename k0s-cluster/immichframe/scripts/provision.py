@@ -67,7 +67,7 @@ def main():
     if not frame_auth or frame_auth.strip() != frame_auth or not frame_auth.isprintable():
         sys.exit("ERROR: Set immichframe-auth-secret to a nonempty single-line value without surrounding spaces.")
 
-    settings = json.loads(Path(__file__).with_name("settings.json").read_text())
+    settings = json.loads((Path(__file__).resolve().parent.parent / "files" / "settings.json").read_text())
     account, = settings["Accounts"]
     existing = json.loads(base64.b64decode(previous))["Accounts"][0]["ApiKey"] if previous else None
     account["ApiKey"] = provision_key(sys.argv[1], email, password, existing)
