@@ -7,13 +7,7 @@ source "$DIR/../cluster-params.sh"
 source "$DIR/../secrets.sh"
 k0s_secrets_init
 
-# TinyAuth treats commas and /patterns/ in an allow list as special syntax.
-if [[ ! "$(k0s_secret_get common-username)" =~ ^[a-zA-Z0-9_.@-]+$ ]]; then
-  echo "ERROR: Expected a single literal TinyAuth username." >&2
-  exit 1
-fi
-k0s_apply_env_secret tinyauth tinyauth-admin username common-username
-k0s_apply_basic_auth_secret tinyauth tinyauth-users common-username common-password
+k0s_run_installer "$DIR/scripts/apply-users.sh"
 USERS_VERSION="$(kubectl get secret tinyauth-users --namespace tinyauth \
   -o jsonpath='{.metadata.resourceVersion}')"
 

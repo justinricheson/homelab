@@ -4,8 +4,8 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../../../secrets.sh"
 k0s_secrets_init
 NAMESPACE="influxdb"
-INFLUX_USERNAME="$(k0s_secret_get common-username)"
-INFLUX_PASSWORD="$(k0s_secret_get common-password)"
+INFLUX_USERNAME="$(k0s_secret_get user-01-username)"
+INFLUX_PASSWORD="$(k0s_secret_get user-01-password)"
 
 kubectl rollout status statefulset/influxdb-influxdb2 -n "$NAMESPACE" --timeout=5m
 kubectl wait --for=condition=Ready pod -l app.kubernetes.io/name=influxdb2 \

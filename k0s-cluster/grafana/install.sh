@@ -21,10 +21,10 @@ helm upgrade grafana-prep "$DIR/prep" \
   --install
 
 k0s_apply_env_secret grafana grafana-secrets \
-  admin-user common-username \
-  admin-password common-password \
-  current-password common-password-old \
-  new-password common-password
+  admin-user user-01-username \
+  admin-password user-01-password \
+  current-password user-01-password-old \
+  new-password user-01-password
 
 echo -e "\n\nInstalling grafana"
 echo -e "=========================================================================================="

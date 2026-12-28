@@ -9,8 +9,8 @@ k0s_secrets_init
 
 FRAME_HOST="frame.$DOMAIN_HOME"
 FRAME_AUTH="$(k0s_secret_get immichframe-auth-secret)"
-IMMICH_USERNAME="$(k0s_secret_get common-username)"
-IMMICH_PASSWORD="$(k0s_secret_get common-password)"
+IMMICH_USERNAME="$(k0s_secret_get user-01-username)"
+IMMICH_PASSWORD="$(k0s_secret_get user-01-password)"
 
 # Keep the Immich API key and tablet secret out of Helm release history.
 k0s_ensure_namespace immichframe

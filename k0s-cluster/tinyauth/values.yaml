@@ -3,12 +3,12 @@ app:
 
 homeDomain: ""
 
-# Only the common account can access these hosts. Empty prefix is the dashboard.
-adminHosts:
-  dashboard: ""
+# Access is defined in ../users.yaml. Empty prefix is the dashboard.
+hosts:
+  traefik: ""
   longhorn: storage
   go2rtc: cams
-  zigbee: zigbee
+  zigbee2mqtt: zigbee
   frigate: nvr
   grafana: grafana
   syncthing: syncthing

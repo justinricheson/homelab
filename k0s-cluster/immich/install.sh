@@ -11,8 +11,8 @@ VERSION_IMMICH_HELM=0.14.0 # https://github.com/immich-app/immich-charts/release
 VERSION_IMMICH_IMG=v4.0.0  # https://github.com/immich-app/immich/releases
 
 k0s_apply_env_secret immich immich-db-auth \
-  username common-username \
-  password common-password
+  username user-01-username \
+  password user-01-password
 k0s_apply_env_secret immich nas-readonly-auth \
   username nas-readonly-username \
   password nas-readonly-password

@@ -36,10 +36,10 @@ kubectl wait --namespace home-assistant \
   -l app.kubernetes.io/instance=home-assistant \
   --timeout=10m
 
-HA_USERNAME="$(k0s_secret_get common-username)"
-HA_PASSWORD="$(k0s_secret_get common-password)"
+HA_USERNAME="$(k0s_secret_get user-01-username)"
+HA_PASSWORD="$(k0s_secret_get user-01-password)"
 HA_OLD_PASSWORD=""
-if HA_OLD_PASSWORD="$(k0s_secret_get common-password-old 2>/dev/null)"; then
+if HA_OLD_PASSWORD="$(k0s_secret_get user-01-password-old 2>/dev/null)"; then
   :
 fi
 case "$HA_USERNAME$HA_PASSWORD$HA_OLD_PASSWORD" in

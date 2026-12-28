@@ -14,11 +14,11 @@ k0s_apply_env_secret device-backups nas-readwrite-auth \
   username nas-readwrite-username \
   password nas-readwrite-password
 k0s_apply_env_secret device-backups udm-se-auth \
-  username common-username \
-  password common-password
+  username user-01-username \
+  password user-01-password
 k0s_apply_env_secret device-backups garage-camera-auth \
-  username common-username \
-  password common-password
+  username user-01-username \
+  password user-01-password
 
 echo -e "\n\nInstalling device-backups"
 echo -e "=========================================================================================="

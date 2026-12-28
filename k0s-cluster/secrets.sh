@@ -134,45 +134,39 @@ k0s_apply_file_secret() {
   echo "Applied Secret $namespace/$name"
 }
 
-# Build a bcrypt htpasswd users file without placing the password in argv.
-k0s_apply_basic_auth_secret() {
-  local namespace="$1" name="$2" username_field="$3" password_field="$4"
-  local username password existing_users
-  username="$(k0s_secret_get "$username_field")" || return 1
-  password="$(k0s_secret_get "$password_field")" || return 1
-  case "$username$password" in
-    *$'\n'*|*$'\r'*)
-      echo "ERROR: BasicAuth credentials must be single-line values." >&2
-      return 1
-      ;;
-  esac
-  case "$username" in
-    *:*)
-      echo "ERROR: BasicAuth username cannot contain a colon." >&2
-      return 1
-      ;;
-  esac
-  if ! command -v htpasswd >/dev/null 2>&1; then
-    echo "ERROR: htpasswd is required to generate the BasicAuth Secret." >&2
-    return 1
-  fi
-  k0s_ensure_namespace "$namespace"
+# Resolve only opaque IDs here. Credentials stay in KeePass until a service needs them.
+k0s_user_access() {
+  local access ids id username password seen=""
+  access="$(ruby -ryaml -rjson -e '
+    config = YAML.safe_load(File.read(ARGV.fetch(0)))
+    groups = config.fetch("groups")
+    users = config.fetch("users")
+    abort "Missing user-01 in users.yaml" unless users.key?("user-01")
+    access = {}
+    users.each do |id, user|
+      abort "Invalid user ID in users.yaml" unless /\Auser-[0-9]{2,}\z/.match?(id)
+      access[id] = user.fetch("groups").flat_map do |group|
+        groups.fetch(group).fetch("services")
+      end.uniq
+    end
+    puts JSON.generate(access)
+  ' "$(dirname "${BASH_SOURCE[0]}")/users.yaml")" || return 1
 
-  if kubectl get secret "$name" --namespace "$namespace" >/dev/null 2>&1; then
-    if existing_users="$(kubectl get secret "$name" --namespace "$namespace" \
-      -o jsonpath='{.data.users}' | openssl base64 -d -A 2>/dev/null)"; then
-      if printf '%s' "$password" \
-        | htpasswd -vi <(printf '%s\n' "$existing_users") "$username" >/dev/null 2>&1; then
-        echo "Secret $namespace/$name is already current"
-        return 0
-      fi
+  # Validate before reconciling accounts. TinyAuth interprets lists and /regex/
+  # specially, and Immich treats email addresses as case-insensitive.
+  ids="$(jq -er 'keys[]' <<< "$access")" || return 1
+  for id in $ids; do
+    username="$(k0s_secret_get "$id-username")" || return 1
+    password="$(k0s_secret_get "$id-password")" || return 1
+    if [[ ! "$username" =~ ^[a-zA-Z0-9_.+-]+$ || -z "$password" || "$password" == *$'\r'* ]]; then
+      echo "ERROR: Invalid credentials for $id." >&2
+      return 1
     fi
-  fi
-
-  printf '%s' "$password" \
-    | htpasswd -i -nB "$username" \
-    | kubectl create secret generic "$name" --namespace "$namespace" \
-        --from-file=users=/dev/stdin --dry-run=client -o yaml \
-    | kubectl apply --server-side --field-manager=homelab-secrets -f - >/dev/null
-  echo "Applied Secret $namespace/$name"
+    if printf '%s' "$seen" | grep -Fxi -- "$username" >/dev/null; then
+      echo "ERROR: Duplicate login for $id." >&2
+      return 1
+    fi
+    seen+="$username"$'\n'
+  done
+  printf '%s' "$access"
 }

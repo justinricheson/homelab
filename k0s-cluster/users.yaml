@@ -1,0 +1,23 @@
+# KeePass keys are <id>-username and <id>-password. Keep login names out of Git.
+# user-01 also owns the local admin accounts and uses user-01-password-old for rotation.
+users:
+  user-01:
+    groups: [admins, family]
+  user-02:
+    groups: [family]
+
+groups:
+  # Access to these dashboards can grant full administrative control.
+  admins:
+    services:
+      - traefik
+      - longhorn
+      - grafana
+      - frigate
+      - go2rtc
+      - zigbee2mqtt
+      - syncthing
+      - technitium # Local administrator until OIDC is configured.
+  family:
+    services:
+      - immich # Local viewers with uploads disabled, except for the owner.

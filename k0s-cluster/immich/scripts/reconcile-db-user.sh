@@ -8,20 +8,20 @@ k0s_secrets_init
 
 NAMESPACE=immich
 POD=immich-postgres-0
-DB_USERNAME="$(k0s_secret_get common-username)"
-DB_PASSWORD="$(k0s_secret_get common-password)"
+DB_USERNAME="$(k0s_secret_get user-01-username)"
+DB_PASSWORD="$(k0s_secret_get user-01-password)"
 
 if [[ ! "$DB_USERNAME" =~ ^[a-z_][a-z0-9_]*$ ]]; then
-  echo "ERROR: common-username must be a lowercase PostgreSQL role name (letters, digits, underscores)." >&2
+  echo "ERROR: user-01-username must be a lowercase PostgreSQL role name (letters, digits, underscores)." >&2
   exit 1
 fi
 if [[ "$DB_USERNAME" == postgres ]]; then
-  echo "ERROR: common-username cannot be 'postgres'; that role is reserved for database administration." >&2
+  echo "ERROR: user-01-username cannot be 'postgres'; that role is reserved for database administration." >&2
   exit 1
 fi
 case "$DB_PASSWORD" in
   *$'\n'*|*$'\r'*)
-    echo "ERROR: common-password must be a single-line value for Immich PostgreSQL." >&2
+    echo "ERROR: user-01-password must be a single-line value for Immich PostgreSQL." >&2
     exit 1
     ;;
 esac
