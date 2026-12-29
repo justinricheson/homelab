@@ -33,5 +33,4 @@ config:
   capacity: 1Gi
 
 secretVersions:
-  gui: ""
   nas: ""

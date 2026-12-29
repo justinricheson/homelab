@@ -3,7 +3,7 @@ immich:
     oauth:
       enabled: true
       clientId: immich
-      buttonText: Sign in with TinyAuth
+      buttonText: Sign in with Authelia
       autoRegister: false
       autoLaunch: true
     passwordLogin:

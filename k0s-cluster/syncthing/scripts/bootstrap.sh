@@ -5,9 +5,13 @@ set -eu
 SYNCTHING_HOME=/var/syncthing
 
 mkdir -p "$SYNC_FOLDER_PATH"
-printf '%s' "$STGUI_PASSWORD" \
-  | syncthing generate --home="$SYNCTHING_HOME" --gui-user="$STGUI_USER" --gui-password=-
-unset STGUI_PASSWORD
+syncthing generate --home="$SYNCTHING_HOME"
+# Acknowledge external GUI authentication; the Ingress and NetworkPolicy restrict access to Traefik.
+if grep -q '<insecureAdminAccess>' "$SYNCTHING_HOME/config.xml"; then
+  sed -i 's#<insecureAdminAccess>[^<]*</insecureAdminAccess>#<insecureAdminAccess>true</insecureAdminAccess>#' "$SYNCTHING_HOME/config.xml"
+else
+  sed -i '/<gui /a\        <insecureAdminAccess>true</insecureAdminAccess>' "$SYNCTHING_HOME/config.xml"
+fi
 unset STGUIADDRESS STGUIAPIKEY
 
 # The v2 CLI does not expose natEnabled as a config command; set it in config.xml before startup.

@@ -8,5 +8,5 @@ spec:
     app: {{ .Values.app.name }}
   ports:
     - name: http
-      port: 3000
+      port: 9091
       targetPort: http

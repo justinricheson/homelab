@@ -120,7 +120,6 @@ k0s_apply_env_secret() {
     | kubectl apply --server-side --field-manager=homelab-secrets -f - >/dev/null
   echo "Applied Secret $namespace/$name"
 }
-
 k0s_apply_file_secret() {
   local namespace="$1" name="$2" data_key="$3"
   if [[ ! "$data_key" =~ ^[A-Za-z0-9._-]+$ ]]; then

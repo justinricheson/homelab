@@ -1,0 +1,10 @@
+{
+  "users": {
+    "user-01": {
+      "groups": ["traefik", "longhorn", "grafana", "frigate", "go2rtc", "zigbee2mqtt", "syncthing", "technitium", "immich"]
+    },
+    "user-02": {
+      "groups": ["immich"]
+    }
+  }
+}

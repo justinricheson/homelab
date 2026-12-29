@@ -15,11 +15,11 @@ k0s_run_installer "$DIR/metallb/install.sh"
 
 k0s_run_installer "$DIR/cert-manager/install.sh"
 
-k0s_run_installer "$DIR/tinyauth/install.sh"
-
 k0s_run_installer "$DIR/traefik/install.sh"
 
 k0s_run_installer "$DIR/longhorn/install.sh"
+
+k0s_run_installer "$DIR/authelia/install.sh"
 
 k0s_run_installer "$DIR/technitium-dns/install.sh"
 

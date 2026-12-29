@@ -1,0 +1,7 @@
+app:
+  name: authelia
+homeDomain: ""
+cert:
+  dnsName: ""
+configVersion: ""
+usersVersion: ""

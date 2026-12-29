@@ -6,6 +6,8 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../cluster-params.sh"
 source "$DIR/../secrets.sh"
 k0s_secrets_init
+echo -e "\n\nInstalling immichframe"
+echo -e "=========================================================================================="
 
 FRAME_HOST="frame.$DOMAIN_HOME"
 FRAME_AUTH="$(k0s_secret_get immichframe-auth-secret)"
@@ -24,8 +26,6 @@ unset SETTINGS PREVIOUS FRAME_KEY FRAME_AUTH
 SETTINGS_VERSION="$(kubectl get secret immichframe-settings --namespace immichframe \
   -o jsonpath='{.metadata.resourceVersion}')"
 
-echo -e "\n\nInstalling immichframe"
-echo -e "=========================================================================================="
 helm upgrade immichframe "$DIR" \
   --values "$DIR/values.yaml" \
   --set-string ingress.dnsName="$FRAME_HOST" \

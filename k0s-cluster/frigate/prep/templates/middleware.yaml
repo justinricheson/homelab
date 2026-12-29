@@ -5,7 +5,17 @@ metadata:
   namespace: {{ .Release.Namespace }}
 spec:
   forwardAuth:
-    address: http://tinyauth.tinyauth.svc.cluster.local:3000/api/auth/traefik
+    address: http://authelia.authelia.svc.cluster.local:9091/api/authz/forward-auth
     authResponseHeaders:
       - Remote-User
-      - Remote-Groups
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: {{ .Values.app.name }}-role
+  namespace: {{ .Release.Namespace }}
+spec:
+  # The preceding ForwardAuth grants access only to the configured Frigate users.
+  headers:
+    customRequestHeaders:
+      Remote-Groups: admin

@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: authelia
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: authelia
+  template:
+    metadata:
+      labels:
+        app: authelia
+      annotations:
+        config-version: {{ .Values.configVersion | quote }}
+        users-version: {{ .Values.usersVersion | quote }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: authelia
+          image: authelia/authelia:{{ .Chart.AppVersion }}
+          args: ["--config", "/etc/authelia/configuration.yml"]
+          ports:
+            - name: http
+              containerPort: 9091
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+          volumeMounts:
+            - name: settings
+              mountPath: /etc/authelia
+              readOnly: true
+            - name: users
+              mountPath: /etc/users
+              readOnly: true
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: settings
+          secret:
+            secretName: authelia-settings
+        - name: users
+          secret:
+            secretName: authelia-users
+        - name: data
+          persistentVolumeClaim:
+            claimName: authelia
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: authelia
+spec:
+  storageClassName: longhorn-nas-backup
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi

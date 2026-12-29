@@ -5,7 +5,7 @@ metadata:
   name: {{ .Values.app.name }}
   namespace: {{ .Release.Namespace }}
   annotations:
-    traefik.ingress.kubernetes.io/router.middlewares: {{ .Release.Namespace }}-{{ .Values.app.name }}-auth@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: {{ .Release.Namespace }}-{{ .Values.app.name }}-auth@kubernetescrd,{{ .Release.Namespace }}-{{ .Values.app.name }}-role@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:

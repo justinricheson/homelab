@@ -16,7 +16,6 @@ spec:
         app: {{ .Values.app.name }}
       annotations:
         checksum/bootstrap: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
-        secrets.homelab/gui-resource-version: {{ .Values.secretVersions.gui | quote }}
         secrets.homelab/nas-resource-version: {{ .Values.secretVersions.nas | quote }}
     spec:
       securityContext:
@@ -41,13 +40,6 @@ spec:
             timeoutSeconds: 3
             failureThreshold: 3
           env:
-            - name: STGUI_USER
-              value: tinyauth
-            - name: STGUI_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: syncthing-gui-auth
-                  key: password
             - name: SYNC_FOLDER_ID
               value: {{ .Values.sync.folderId | quote }}
             - name: SYNC_FOLDER_LABEL

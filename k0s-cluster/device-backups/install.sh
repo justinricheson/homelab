@@ -4,9 +4,11 @@ set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../cluster-params.sh"
-source "$DIR/../users.sh"
+source "$DIR/../secrets.sh"
 k0s_secrets_init
-SERVICE_USER="$(k0s_service_user device-backups)"
+echo -e "\n\nInstalling device-backups"
+echo -e "=========================================================================================="
+SERVICE_USER=user-01
 
 VERSION_DEVICE_BACKUPS_PYTHON_IMG=3.15.3-slim-bookworm # https://hub.docker.com/_/python/tags?name=slim-bookworm
 VERSION_DEVICE_BACKUPS_MOSQUITTO_IMG=2.1.4-alpine # https://hub.docker.com/_/eclipse-mosquitto/tags
@@ -21,8 +23,6 @@ k0s_apply_env_secret device-backups garage-camera-auth \
   username "${SERVICE_USER}-username" \
   password "${SERVICE_USER}-password"
 
-echo -e "\n\nInstalling device-backups"
-echo -e "=========================================================================================="
 helm upgrade device-backups "$DIR" \
   --values "$DIR/values.yaml" \
   --set backup.image.tag="$VERSION_DEVICE_BACKUPS_PYTHON_IMG" \

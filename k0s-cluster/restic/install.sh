@@ -6,6 +6,8 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../cluster-params.sh"
 source "$DIR/../secrets.sh"
 k0s_secrets_init
+echo -e "\n\nInstalling restic"
+echo -e "=========================================================================================="
 
 VERSION_SMB_CSI_HELM=1.20.4  # https://github.com/kubernetes-csi/csi-driver-smb - helm search repo csi-driver-smb/csi-driver-smb --versions | head -5
 VERSION_RESTIC_IMG=0.20.0    # https://hub.docker.com/r/restic/restic/tags
@@ -23,16 +25,12 @@ k0s_ensure_namespace restic
 
 helm repo add csi-driver-smb https://kubernetes-csi.github.io/csi-driver-smb
 
-echo -e "\n\nInstalling csi-driver-smb"
-echo -e "=========================================================================================="
 helm upgrade csi-driver-smb csi-driver-smb/csi-driver-smb \
   --version "$VERSION_SMB_CSI_HELM" \
   --namespace kube-system \
   --set linux.kubelet=/var/lib/k0s/kubelet \
   --install
 
-echo -e "\n\nInstalling restic"
-echo -e "=========================================================================================="
 helm upgrade restic "$DIR" \
   --values "$DIR/values.yaml" \
   --set-string backup.timeZone="$TIMEZONE" \

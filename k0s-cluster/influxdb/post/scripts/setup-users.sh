@@ -1,9 +1,9 @@
 #!/bin/bash
 set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/../../../users.sh"
+source "$DIR/../../../secrets.sh"
 k0s_secrets_init
-SERVICE_USER="$(k0s_service_user influxdb)"
+SERVICE_USER=user-01
 NAMESPACE="influxdb"
 INFLUX_USERNAME="$(k0s_secret_get "${SERVICE_USER}-username")"
 INFLUX_PASSWORD="$(k0s_secret_get "${SERVICE_USER}-password")"

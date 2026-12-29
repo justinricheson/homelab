@@ -15,7 +15,7 @@ spec:
               service:
                 name: {{ .Values.app.name }}
                 port:
-                  number: 3000
+                  number: 9091
   tls:
     - hosts:
         - {{ printf "auth.%s" .Values.homeDomain | quote }}

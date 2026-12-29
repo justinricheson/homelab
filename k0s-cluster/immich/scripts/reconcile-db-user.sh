@@ -3,9 +3,9 @@
 set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/../../users.sh"
+source "$DIR/../../secrets.sh"
 k0s_secrets_init
-SERVICE_USER="$(k0s_service_user immich-db)"
+SERVICE_USER=user-01
 
 NAMESPACE=immich
 POD=immich-postgres-0
