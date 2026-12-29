@@ -9,9 +9,7 @@ metadata:
 spec:
   replicas: 1
   strategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxUnavailable: 1
+    type: Recreate
   selector:
     matchLabels:
       app: {{ .Values.app.name }}
@@ -19,7 +17,19 @@ spec:
     metadata:
       labels:
         app: {{ .Values.app.name }}
+      annotations:
+        checksum/login-patch: {{ .Files.Get "files/patch-login.sh" | sha256sum }}
     spec:
+      initContainers:
+      - name: patch-login
+        image: {{ .Values.deployment.image.repository }}:{{ .Values.deployment.image.tag }}
+        command: ["/bin/sh", "/login-patch/patch-login.sh"]
+        volumeMounts:
+        - name: login-patch
+          mountPath: /login-patch
+          readOnly: true
+        - name: patched-js
+          mountPath: /patched-js
       containers:
       - name: {{ .Values.app.name }}
         image: {{ .Values.deployment.image.repository }}:{{ .Values.deployment.image.tag }}
@@ -30,7 +40,20 @@ spec:
         - name: config
           mountPath: /etc/dns
           readOnly: false
+        - name: patched-js
+          mountPath: /opt/technitium/dns/www/js/auth.js
+          subPath: auth.js
+          readOnly: true
+        - name: patched-js
+          mountPath: /opt/technitium/dns/www/js/main.js
+          subPath: main.js
+          readOnly: true
       volumes:
       - name: config
         persistentVolumeClaim:
           claimName: {{ .Values.app.name }}-pvc
+      - name: login-patch
+        configMap:
+          name: {{ .Values.app.name }}-login-patch
+      - name: patched-js
+        emptyDir: {}

@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.app.name }}-login-patch
+  namespace: {{ .Release.Namespace }}
+data:
+  patch-login.sh: |-
+{{ .Files.Get "files/patch-login.sh" | indent 4 }}
