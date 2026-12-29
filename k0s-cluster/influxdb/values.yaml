@@ -8,3 +8,7 @@ adminUser:
   bucket: "home"
   retention_policy: "0s"
   existingSecret: influxdb-influxdb2-auth
+
+env:
+  - name: INFLUXD_UI_DISABLED
+    value: "true"

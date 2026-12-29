@@ -1,8 +1,0 @@
-app:
-  name: influxdb-post
-
-cert:
-  dnsName: ""
-
-ingress:
-  dnsName: influxdb.home.justinricheson.com
