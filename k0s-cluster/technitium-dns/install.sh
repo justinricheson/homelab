@@ -26,6 +26,8 @@ helm upgrade technitium-dns "$DIR" \
   --create-namespace \
   --install
 
+kubectl rollout status deployment/technitium-dns --namespace technitium-dns --timeout=300s
+
 helm upgrade technitium-dns-post "$DIR/post" \
   --values "$DIR/post/values.yaml" \
   --set job.image.tag=$VERSION_TECHNITIUM_CONFIG_IMG \
@@ -37,7 +39,7 @@ helm upgrade technitium-dns-post "$DIR/post" \
   --create-namespace \
   --install
 
-kubectl wait --for=condition=complete job/technitium-dns-post -n technitium-dns --timeout=5m
+# Helm waits for the post chart's Job hook to finish on every install/upgrade.
 DNS_USER="$(k0s_secret_get "$SERVICE_USER-username")"
 DNS_PASS="$(k0s_secret_get "$SERVICE_USER-password")"
 OIDC_SECRET="$(k0s_secret_get authelia-oidc-secret)"

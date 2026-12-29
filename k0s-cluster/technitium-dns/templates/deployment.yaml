@@ -33,6 +33,11 @@ spec:
       containers:
       - name: {{ .Values.app.name }}
         image: {{ .Values.deployment.image.repository }}:{{ .Values.deployment.image.tag }}
+        env:
+        # Technitium uses this only when /etc/dns has no configuration yet.
+        # The post-install Job handles password changes on existing volumes.
+        - name: DNS_SERVER_ADMIN_PASSWORD_FILE
+          value: /run/secrets/technitium-admin/admin-password
         ports:
         - containerPort: 53
         - containerPort: 5380
@@ -40,6 +45,9 @@ spec:
         - name: config
           mountPath: /etc/dns
           readOnly: false
+        - name: admin-password
+          mountPath: /run/secrets/technitium-admin
+          readOnly: true
         - name: patched-js
           mountPath: /opt/technitium/dns/www/js/auth.js
           subPath: auth.js
@@ -52,6 +60,12 @@ spec:
       - name: config
         persistentVolumeClaim:
           claimName: {{ .Values.app.name }}-pvc
+      - name: admin-password
+        secret:
+          secretName: technitium-dns-auth
+          items:
+          - key: new-password
+            path: admin-password
       - name: login-patch
         configMap:
           name: {{ .Values.app.name }}-login-patch
