@@ -24,3 +24,9 @@ envFromSecret: "telegraf-secrets"
 metrics:
   health:
     enabled: true
+
+# Telegraf is a single replica; permit node drains with brief metrics downtime.
+pdb:
+  create: true
+  minAvailable: 0
+  maxUnavailable: 1

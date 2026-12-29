@@ -12,3 +12,9 @@ adminUser:
 env:
   - name: INFLUXD_UI_DISABLED
     value: "true"
+
+# InfluxDB is a single replica; let node drains evict it with brief downtime.
+pdb:
+  create: true
+  minAvailable: 0
+  maxUnavailable: 1

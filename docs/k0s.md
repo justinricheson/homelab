@@ -113,11 +113,16 @@
 
 - Unlock KeePassXC to load the `k0s_cluster` key into the SSH agent before running `k0sctl`.
 
+- Patch the host operating systems, one node at a time (workers before controller):
+  - `./k0s-cluster/_cluster/scripts/patch-hosts.sh`
+  - Pass a hostname such as `pi2` to patch only that host.
+
 - Backup
   - `k0sctl backup --config ~/<path-to-workspace>/_cluster/k0sctl.yaml`
 
 - Upgrade
-  - `k0sctl apply --config ~/<path-to-workspace>/_cluster/k0sctl.yaml`
+  - `./k0s-cluster/_cluster/scripts/upgrade-cluster.sh` runs the backup above and then `k0sctl apply`.
+  - To run the apply manually: `k0sctl apply --config ~/<path-to-workspace>/_cluster/k0sctl.yaml`
 
 - Rotate Certificate
   - K0s client certificates are [valid for 1 year](https://docs.k0sproject.io/v1.34.4+k0s.0/user-management/)

@@ -30,6 +30,8 @@ access_control:
 session:
   name: authelia_session
   secret: AUTHELIA_SESSION_SECRET
+  expiration: 1 week
+  inactivity: 1 week
   cookies:
     - domain: DOMAIN_HOME
       authelia_url: https://auth.DOMAIN_HOME
