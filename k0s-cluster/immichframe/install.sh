@@ -11,18 +11,17 @@ echo -e "=======================================================================
 
 FRAME_HOST="frame.$DOMAIN_HOME"
 FRAME_AUTH="$(k0s_secret_get immichframe-auth-secret)"
+ADMIN_ID=user-01
+ADMIN_USERNAME="$(k0s_secret_get "$ADMIN_ID-username")"
+ADMIN_PASSWORD="$(k0s_secret_get "$ADMIN_ID-password")"
 # Keep the Immich API key and tablet secret out of Helm release history.
 k0s_ensure_namespace immichframe
 PREVIOUS="$(kubectl get secret immichframe-settings --namespace immichframe \
   --ignore-not-found -o jsonpath='{.data.Settings\.json}')"
-FRAME_KEY="$(printf '%s' "$PREVIOUS" | openssl base64 -d -A | jq -r '.Accounts[0].ApiKey // empty')"
-if [[ -z "$FRAME_KEY" ]]; then
-  FRAME_KEY="$(k0s_secret_get immichframe-api-key)"
-fi
-SETTINGS="$(printf '%s\n%s\n' "$FRAME_AUTH" "$FRAME_KEY" | jq -Rn --slurpfile settings "$DIR/files/settings.json" '
-  input as $auth | input as $key | $settings[0] | .General.AuthenticationSecret = $auth | .Accounts[0].ApiKey = $key')"
+SETTINGS="$(printf '%s\0%s\0%s\0%s' "$ADMIN_USERNAME@$DOMAIN_HOME" "$ADMIN_PASSWORD" "$FRAME_AUTH" "$PREVIOUS" \
+  | python3 "$DIR/scripts/provision.py" "photos.$DOMAIN_HOME")"
 printf '%s' "$SETTINGS" | k0s_apply_file_secret immichframe immichframe-settings Settings.json
-unset SETTINGS PREVIOUS FRAME_KEY FRAME_AUTH
+unset SETTINGS PREVIOUS ADMIN_PASSWORD FRAME_AUTH
 SETTINGS_VERSION="$(kubectl get secret immichframe-settings --namespace immichframe \
   -o jsonpath='{.metadata.resourceVersion}')"
 

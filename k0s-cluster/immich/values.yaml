@@ -7,7 +7,7 @@ immich:
       autoRegister: false
       autoLaunch: true
     passwordLogin:
-      enabled: false
+      enabled: true
     backup:
       database:
         enabled: false

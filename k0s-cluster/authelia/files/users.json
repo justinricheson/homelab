@@ -1,10 +1,12 @@
 {
   "users": {
     "user-01": {
-      "groups": ["traefik", "longhorn", "grafana", "frigate", "go2rtc", "zigbee2mqtt", "syncthing", "technitium", "immich"]
+      "groups": ["traefik", "longhorn", "grafana", "frigate", "go2rtc", "zigbee2mqtt", "syncthing", "technitium", "immich"],
+      "immichRole": "admin"
     },
     "user-02": {
-      "groups": ["immich"]
+      "groups": ["immich"],
+      "immichRole": "viewer"
     }
   }
 }
