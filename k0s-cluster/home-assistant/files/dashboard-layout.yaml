@@ -1,0 +1,20 @@
+views:
+  - type: sections
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Master Bedroom
+            heading_style: title
+          - type: tile
+            entity: switch.plug_master_1
+            name: {type: entity}
+            vertical: false
+            features: [{type: toggle}]
+            features_position: bottom
+          - type: tile
+            entity: switch.plug_master_2
+            name: {type: entity}
+            vertical: false
+            features: [{type: toggle}]
+            features_position: bottom

@@ -1,0 +1,6 @@
+dashboards:
+  homelab-home:
+    mode: yaml
+    title: Home
+    show_in_sidebar: true
+    filename: dashboard-layout.yaml

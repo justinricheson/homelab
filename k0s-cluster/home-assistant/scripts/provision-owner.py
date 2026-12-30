@@ -69,7 +69,7 @@ def login(username, password):
     return token.get("access_token")
 
 
-async def change_password(access_token, old_password, new_password):
+async def configure_owner(access_token, password_change=None):
     async with aiohttp.ClientSession() as session:
         async with session.ws_connect(f"{BASE_URL}/api/websocket") as ws:
             message = await ws.receive_json(timeout=20)
@@ -80,17 +80,31 @@ async def change_password(access_token, old_password, new_password):
             if message.get("type") != "auth_ok":
                 raise RuntimeError("Home Assistant rejected the owner session.")
 
-            await ws.send_json(
-                {
-                    "id": 1,
-                    "type": "config/auth_provider/homeassistant/change_password",
-                    "current_password": old_password,
-                    "new_password": new_password,
-                }
-            )
-            message = await ws.receive_json(timeout=20)
-            if message.get("type") != "result" or not message.get("success"):
-                raise RuntimeError("Home Assistant rejected the password change.")
+            async def command(request_id, method, **fields):
+                await ws.send_json({"id": request_id, "type": method, **fields})
+                reply = await ws.receive_json(timeout=20)
+                if reply.get("id") != request_id or not reply.get("success"):
+                    raise RuntimeError(f"Home Assistant rejected {method}.")
+                return reply.get("result")
+
+            if password_change:
+                await command(
+                    1, "config/auth_provider/homeassistant/change_password",
+                    current_password=password_change[0], new_password=password_change[1],
+                )
+
+            panel = "homelab-home"
+            dashboards = await command(2, "lovelace/dashboards/list")
+            if not any(d.get("url_path") == panel for d in dashboards):
+                raise RuntimeError("Home dashboard missing. Leaving the default unchanged.")
+            core = (await command(3, "frontend/get_system_data", key="core"))["value"] or {}
+            if core.get("default_panel") != panel:
+                await command(4, "frontend/set_system_data", key="core",
+                              value={**core, "default_panel": panel})
+                saved = await command(5, "frontend/get_system_data", key="core")
+                if saved["value"].get("default_panel") != panel:
+                    raise RuntimeError("Could not verify the default dashboard.")
+            print("Verified Home as the default dashboard.")
 
 
 def create_owner(username, password):
@@ -124,18 +138,18 @@ if len(credentials) != 3:
     raise SystemExit("ERROR: Expected Home Assistant credentials on stdin.")
 username, password, old_password = [value.decode() for value in credentials]
 
-if create_owner(username, password):
-    raise SystemExit(0)
+create_owner(username, password)
 
 access_token = login(username, password)
 if access_token:
     print("Home Assistant owner credentials are already current.")
+    asyncio.run(configure_owner(access_token))
     raise SystemExit(0)
 
 if old_password and old_password != password:
     access_token = login(username, old_password)
     if access_token:
-        asyncio.run(change_password(access_token, old_password, password))
+        asyncio.run(configure_owner(access_token, (old_password, password)))
         if not login(username, password):
             raise SystemExit("ERROR: Home Assistant owner password verification failed.")
         print("Updated the Home Assistant owner password.")

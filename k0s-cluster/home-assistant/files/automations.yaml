@@ -1,0 +1,61 @@
+- id: "1782603436643"
+  alias: remote-master-1-button-1-lamp-toggle
+  triggers:
+    - trigger: mqtt
+      options:
+        topic: zigbee2mqtt/remote-master-1/action
+        payload: 1_single
+  actions:
+    - action: switch.toggle
+      target:
+        entity_id: switch.plug_master_1
+  mode: single
+
+- id: "1796574295881"
+  alias: Master bedroom light at sunset
+  triggers:
+    - trigger: sun.sunset
+      options:
+        offset_type: before
+        offset: {days: 0, hours: 0, minutes: 0, seconds: 0}
+  actions:
+    - action: switch.turn_on
+      target:
+        entity_id: switch.plug_master_1
+  mode: single
+
+- id: "1796575510496"
+  alias: plug-master-1-midnight-off
+  triggers:
+    - trigger: time
+      at: "00:00:00"
+  actions:
+    - action: switch.turn_off
+      target:
+        entity_id: switch.plug_master_1
+  mode: single
+
+- id: "1797190253450"
+  alias: frigate-alerts
+  triggers:
+    - trigger: mqtt
+      topic: frigate/reviews
+      value_template: "{{ value_json['after']['severity'] }}"
+      payload: alert
+  conditions:
+    - condition: template
+      value_template: >-
+        {{ trigger.payload_json['type'] != 'end'
+           and trigger.payload_json['after']['camera'] in ['garage', 'doorbell'] }}
+  actions:
+    - action: notify.mobile_app_justin_s_iphone
+      data:
+        title: "Frigate: {{ trigger.payload_json['after']['camera'] | title }}"
+        message: >-
+          {{ trigger.payload_json['after']['data']['objects'] | sort | join(", ") | title }} detected
+        data:
+          tag: "{{ trigger.payload_json['after']['id'] }}"
+          image: >-
+            https://ha.DOMAIN_HOME/api/frigate/notifications/{{ trigger.payload_json['after']['data']['detections'][0] }}/thumbnail.jpg
+          url: "/?more-info-entity-id=camera.{{ trigger.payload_json['after']['camera'] }}"
+  mode: queued

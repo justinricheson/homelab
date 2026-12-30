@@ -1,0 +1,9 @@
+time_zone: America/Chicago
+unit_system: us_customary
+country: US
+currency: USD
+language: en
+# Approximate fallback for a fresh installation. Elevation is in meters.
+latitude: 30.7
+longitude: -97.7
+elevation: 250

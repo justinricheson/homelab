@@ -25,9 +25,13 @@ helm upgrade home-assistant-prep "$DIR/prep" \
 helm upgrade home-assistant pajikos/home-assistant \
   --version $VERSION_HA_HELM \
   --values "$DIR/values.yaml" \
-  --set-file "initContainers[0].args[0]=$DIR/scripts/install-oidc.py" \
+  --set-file "initContainers[0].args[0]=$DIR/scripts/setup-config.py" \
   --set-string "initContainers[0].env[0].value=$DOMAIN_HOME" \
   --set-file "initContainers[0].env[1].value=$DIR/files/auth_oidc.yaml" \
+  --set-file "initContainers[0].env[2].value=$DIR/files/automations.yaml" \
+  --set-file "initContainers[0].env[3].value=$DIR/files/dashboard-layout.yaml" \
+  --set-file "initContainers[0].env[4].value=$DIR/files/core.yaml" \
+  --set-file "initContainers[0].env[5].value=$DIR/files/dashboards.yaml" \
   --namespace home-assistant \
   --create-namespace \
   --install
