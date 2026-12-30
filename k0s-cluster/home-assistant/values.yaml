@@ -15,8 +15,38 @@ persistence:
   enabled: true
   storageClass: longhorn-nas-backup
 
+initContainers:
+  - name: install-oidc
+    image: python:3.13-alpine
+    volumeMounts:
+      - name: home-assistant
+        mountPath: /config
+    env:
+      - name: DOMAIN_HOME
+        value: "" # Supplied by install.sh
+      - name: OIDC_CONFIG
+        value: "" # files/auth_oidc.yaml
+    command: [python3, -c]
+    args: [] # scripts/install-oidc.py
+
 configuration:
   enabled: true
   forceInit: false
+  # The chart creates configuration.yaml after custom init containers run.
+  initContainer:
+    args:
+      - |
+        set -e
+        /bin/sh /mnt/init/init.sh
+        file=/config/configuration.yaml
+        include='auth_oidc: !include auth_oidc.yaml'
+        if ! grep -Fxq "$include" "$file"; then
+          existing=$(yq 'has("auth_oidc")' "$file")
+          if [ "$existing" != false ]; then
+            echo "An existing auth_oidc configuration needs manual review." >&2
+            exit 1
+          fi
+          printf '\n%s\n' "$include" >> "$file"
+        fi
   trusted_proxies:
     - 10.244.0.0/16

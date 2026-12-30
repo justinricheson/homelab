@@ -25,11 +25,21 @@ helm upgrade home-assistant-prep "$DIR/prep" \
 helm upgrade home-assistant pajikos/home-assistant \
   --version $VERSION_HA_HELM \
   --values "$DIR/values.yaml" \
+  --set-file "initContainers[0].args[0]=$DIR/scripts/install-oidc.py" \
+  --set-string "initContainers[0].env[0].value=$DOMAIN_HOME" \
+  --set-file "initContainers[0].env[1].value=$DIR/files/auth_oidc.yaml" \
   --namespace home-assistant \
   --create-namespace \
   --install
 
+# Chart 0.3.96 doesn't expose hostAliases. Route Authelia through Traefik
+# while keeping cluster DNS for Kubernetes services and HTTPS issuer checks.
+kubectl patch statefulset home-assistant --namespace home-assistant --type=merge \
+  --patch "$(jq -nc --arg ip "$IP_PROXY" --arg host "auth.$DOMAIN_HOME" \
+    '{spec:{template:{spec:{hostAliases:[{ip:$ip,hostnames:[$host]}]}}}}')"
+
 echo "Waiting for Home Assistant before reconciling its owner account"
+kubectl rollout status --namespace home-assistant statefulset/home-assistant --timeout=10m
 kubectl wait --namespace home-assistant \
   --for=condition=Ready pod \
   -l app.kubernetes.io/instance=home-assistant \

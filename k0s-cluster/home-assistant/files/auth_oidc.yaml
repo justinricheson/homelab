@@ -1,0 +1,12 @@
+client_id: home-assistant
+discovery_url: https://auth.DOMAIN_HOME/.well-known/openid-configuration
+display_name: Authelia
+claims:
+  username: preferred_username
+features:
+  # Fresh installs need one first login to link user-01 to the existing local owner.
+  # Authelia limits this client to that account, and require_existing_user blocks creation.
+  automatic_user_linking: true
+  require_existing_user: true
+  include_groups_scope: false
+  default_redirect: false
