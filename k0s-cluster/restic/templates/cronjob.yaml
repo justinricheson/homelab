@@ -96,13 +96,8 @@ spec:
                         echo "WARNING: Could not publish Restic status to MQTT." >&2
                         continue
                       fi
-                      if [ "$status" = success ] && ! mosquitto_pub \
-                        -h {{ .Values.mqtt.host | quote }} -p {{ .Values.mqtt.port }} \
-                        -t {{ .Values.mqtt.lastSuccessTopic | quote }} -m "$message" -r; then
-                        echo "WARNING: Could not publish the Restic last-success metric to MQTT." >&2
-                        continue
-                      fi
-                      if ! mosquitto_pub -h {{ .Values.mqtt.host | quote }} \
+                      # Keep the previous completed result available while a new backup runs.
+                      if [ "$status" != start ] && ! mosquitto_pub -h {{ .Values.mqtt.host | quote }} \
                         -p {{ .Values.mqtt.port }} -t {{ .Values.mqtt.lastResultTopic | quote }} \
                         -m "$message" -r; then
                         echo "WARNING: Could not publish the Restic last-result metric to MQTT." >&2

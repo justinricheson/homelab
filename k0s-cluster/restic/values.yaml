@@ -15,7 +15,6 @@ mqtt:
     repository: eclipse-mosquitto
     tag: "latest"
   topic: nas/restic/status
-  lastSuccessTopic: nas/restic/last-success
   lastResultTopic: nas/restic/last-result
 
 nas:

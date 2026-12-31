@@ -81,6 +81,7 @@ alerting:
     apiVersion: 1
     groups:
       - orgId: 1
+        # After 24h without a completion, stale takes over from failed.
         name: backup-health
         folder: Operations
         interval: 5m
@@ -111,7 +112,7 @@ alerting:
                       |> group(columns: [])
                       |> sort(columns: ["_time"])
                       |> last()
-                      |> map(fn: (r) => ({_time: r._time, _value: if r._value == "failure" then 1.0 else 0.0}))
+                      |> map(fn: (r) => ({_time: r._time, _value: if r._value == "failure" and int(v: now()) - int(v: r._time) <= int(v: 24h) then 1.0 else 0.0}))
                       |> drop(columns: ["_time"])
               - refId: B
                 relativeTimeRange:
@@ -169,10 +170,10 @@ alerting:
                   maxDataPoints: 43200
                   range: true
                   query: |
-                    // TODO: After last-success has 30 days of timestamped data, remove the legacy status-topic fallback.
+                    // TODO: After last-result has 30 days of timestamped data, remove the legacy status-topic fallback.
                     from(bucket: "home")
                       |> range(start: -30d)
-                      |> filter(fn: (r) => r._measurement == "mqtt_consumer" and r._field == "status" and (r.topic == "nas/restic/status" or r.topic == "nas/restic/last-success") and r._value == "success")
+                      |> filter(fn: (r) => r._measurement == "mqtt_consumer" and r._field == "status" and (r.topic == "nas/restic/status" or r.topic == "nas/restic/last-result") and (r._value == "success" or r._value == "failure"))
                       |> group(columns: [])
                       |> sort(columns: ["_time"])
                       |> last()
@@ -208,11 +209,11 @@ alerting:
             execErrState: Alerting
             for: 5m
             annotations:
-              summary: No Restic backup has reported success in the last 24 hours.
+              summary: No Restic backup has completed in the last 24 hours.
               description: >-
                 Check the restic CronJob and the logs from its latest run.
-                If the run succeeded, check MQTT, Telegraf, and InfluxDB.
-              recovery: A Restic backup has reported success in the last 24 hours.
+                If the run completed, check MQTT, Telegraf, and InfluxDB.
+              recovery: A Restic backup has completed in the last 24 hours.
             labels:
               service: restic-backup
               severity: critical
@@ -240,12 +241,12 @@ alerting:
                     // TODO: After last-status has 30 days of timestamped data, remove the legacy status-topic compatibility branch.
                     from(bucket: "home")
                       |> range(start: -90d)
-                      |> filter(fn: (r) => r._measurement == "mqtt_consumer" and r._field == "status" and r.topic =~ /^device-backups\/.*\/(last-)?status$/)
+                      |> filter(fn: (r) => r._measurement == "mqtt_consumer" and r._field == "status" and r.topic =~ /^device-backups\/.*\/(last-)?status$/ and (r._value == "success" or r._value == "failure"))
                       |> map(fn: (r) => ({r with topic: strings.replaceAll(v: r.topic, t: "/last-status", u: "/status")}))
                       |> group(columns: ["topic"])
                       |> sort(columns: ["_time"])
                       |> last()
-                      |> map(fn: (r) => ({_value: if r._value == "failure" then 1.0 else 0.0, topic: r.topic}))
+                      |> map(fn: (r) => ({_value: if r._value == "failure" and int(v: now()) - int(v: r._time) <= int(v: 24h) then 1.0 else 0.0, topic: r.topic}))
                       |> group()
               - refId: B
                 relativeTimeRange:
@@ -308,7 +309,7 @@ alerting:
                     // TODO: After last-status has 30 days of timestamped data, remove the legacy status-topic compatibility branch.
                     from(bucket: "home")
                       |> range(start: -90d)
-                      |> filter(fn: (r) => r._measurement == "mqtt_consumer" and r._field == "status" and r.topic =~ /^device-backups\/.*\/(last-)?status$/)
+                      |> filter(fn: (r) => r._measurement == "mqtt_consumer" and r._field == "status" and r.topic =~ /^device-backups\/.*\/(last-)?status$/ and (r._value == "success" or r._value == "failure"))
                       |> map(fn: (r) => ({r with topic: strings.replaceAll(v: r.topic, t: "/last-status", u: "/status")}))
                       |> group(columns: ["topic"])
                       |> sort(columns: ["_time"])
@@ -346,11 +347,11 @@ alerting:
             execErrState: Alerting
             for: 5m
             annotations:
-              summary: No device backup has reported a result in the last 24 hours.
+              summary: No device backup has completed in the last 24 hours.
               description: >-
                 Check the device-backups CronJob and the logs from its latest run.
                 If the run completed, check MQTT, Telegraf, and InfluxDB.
-              recovery: A device backup has reported a result in the last 24 hours.
+              recovery: A device backup has completed in the last 24 hours.
             labels:
               service: device-backups
               severity: critical

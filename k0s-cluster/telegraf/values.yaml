@@ -7,7 +7,6 @@ config:
           - "tcp://mosquitto.mosquitto.svc.cluster.local:1883"
         topics:
           - "nas/restic/status"
-          - "nas/restic/last-success"
           - "nas/restic/last-result"
           - "device-backups/+/status"
           - "device-backups/+/last-status"
