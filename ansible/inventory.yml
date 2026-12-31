@@ -1,0 +1,15 @@
+all:
+  children:
+    homelab:
+      children:
+        raspberry_pi:
+          hosts:
+            pi1:
+            pi2:
+        beelink:
+          hosts:
+            bl1:
+    dns_servers:
+      hosts:
+        pi1:
+        pi2:

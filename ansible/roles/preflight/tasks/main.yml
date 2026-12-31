@@ -1,0 +1,33 @@
+---
+- name: Check shared configuration and inventory mapping
+  ansible.builtin.assert:
+    that:
+      - home_domain | length > 0
+      - lan_gateway | length > 0
+      - host_timezone | length > 0
+      - k0sctl_config.spec.hosts | selectattr('hostname', 'equalto', inventory_hostname) | list | length == 1
+    quiet: true
+
+- name: Gather hostname, architecture and Python facts over SSH
+  ansible.builtin.setup:
+    gather_subset:
+      - '!all'
+      - '!min'
+      - platform
+      - python
+
+- name: Verify node identity
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.hostname == inventory_hostname
+      - ansible_facts.architecture == ('aarch64' if inventory_hostname in groups['raspberry_pi'] else 'x86_64')
+    quiet: true
+
+- name: Verify passwordless sudo
+  become: true
+  become_flags: -n
+  ansible.builtin.command: /usr/bin/id -u
+  check_mode: false
+  changed_when: false
+  register: root_check
+  failed_when: root_check.rc != 0 or root_check.stdout != '0'

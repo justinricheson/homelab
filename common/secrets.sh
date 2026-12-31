@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Keep KeePassXC notes in memory. Never enable shell tracing in callers.
-source "$(dirname "${BASH_SOURCE[0]}")/../keepass.env"
+source "$(dirname "${BASH_SOURCE[0]}")/keepass.env"
 
 # Never inherit the notes or an export flag from the calling environment.
 unset KEEPASS_NOTES

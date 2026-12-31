@@ -2,6 +2,8 @@
 
 Docs and Helm charts for setting up homelab.
 
+See [Ansible](ansible/README.md) for host setup and read-only connectivity checks.
+
 # Install
 
 Run the main installer from the repo root. With no arguments it installs the full

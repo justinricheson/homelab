@@ -7,20 +7,23 @@ spec:
   k0s:
     version: v1.37.4+k0s.0
   hosts:
-  - ssh:
+  - hostname: pi1
+    ssh:
       address: 10.10.100.1
       user: k0s
       port: 22
       keyPath: ~/.ssh/k0s_cluster.pub
     role: controller+worker
     noTaints: true # Don't prevent pods from scheduling here
-  - ssh:
+  - hostname: pi2
+    ssh:
       address: 10.10.100.2
       user: k0s
       port: 22
       keyPath: ~/.ssh/k0s_cluster.pub
     role: worker
-  - ssh:
+  - hostname: bl1
+    ssh:
       address: 10.10.100.3
       user: k0s
       port: 22

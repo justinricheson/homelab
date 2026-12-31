@@ -1,0 +1,13 @@
+---
+# Read the local inventory file, never the running cluster.
+k0sctl_config: "{{ lookup('ansible.builtin.file', inventory_dir ~ '/../k0s-cluster/_cluster/k0sctl.yaml') | from_yaml }}"
+node_ssh: "{{ (k0sctl_config.spec.hosts | selectattr('hostname', 'equalto', inventory_hostname) | first).ssh }}"
+ansible_host: "{{ node_ssh.address }}"
+ansible_user: "{{ node_ssh.user }}"
+ansible_port: "{{ node_ssh.port }}"
+ansible_ssh_private_key_file: "{{ node_ssh.keyPath | expanduser }}"
+
+# install.sh exports only the shared, non-secret settings needed by host roles.
+home_domain: "{{ lookup('ansible.builtin.env', 'DOMAIN_HOME', default=undef()) }}"
+lan_gateway: "{{ lookup('ansible.builtin.env', 'IP_GATEWAY', default=undef()) }}"
+host_timezone: "{{ lookup('ansible.builtin.env', 'TIMEZONE', default=undef()) }}"

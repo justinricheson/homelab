@@ -1,0 +1,6 @@
+---
+- name: Verify homelab access without changing host configuration
+  hosts: homelab
+  gather_facts: false
+  roles:
+    - preflight
