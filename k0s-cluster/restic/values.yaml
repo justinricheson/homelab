@@ -15,6 +15,8 @@ mqtt:
     repository: eclipse-mosquitto
     tag: "latest"
   topic: nas/restic/status
+  lastSuccessTopic: nas/restic/last-success
+  lastResultTopic: nas/restic/last-result
 
 nas:
   capacity: 1Gi # Static SMB PV/PVC matching only; not a NAS quota.

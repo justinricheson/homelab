@@ -8,6 +8,7 @@ backup:
 
   mqtt:
     topicPrefix: device-backups
+    lastStatusSuffix: last-status
     image:
       repository: eclipse-mosquitto
       tag: "2.1.4-alpine"

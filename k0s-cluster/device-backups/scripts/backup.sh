@@ -33,7 +33,21 @@ while read -r device script; do
   fi
   ended="$(date +%s)"
   duration=$((ended - started))
-  metrics="$(python3 -c 'import pathlib,sys; p=pathlib.Path(sys.argv[1]); files=[f for f in p.rglob("*") if f.is_file()]; print(len(files), sum(f.stat().st_size for f in files))' "$output_dir")"
+  metrics="$(python3 -c '
+import pathlib, stat, sys
+
+file_count = 0
+byte_count = 0
+for path in pathlib.Path(sys.argv[1]).rglob("*"):
+    try:
+        info = path.stat()
+    except OSError:
+        continue
+    if stat.S_ISREG(info.st_mode):
+        file_count += 1
+        byte_count += info.st_size
+print(file_count, byte_count)
+' "$output_dir")"
   set -- $metrics
   file_count="${1:-0}"
   byte_count="${2:-0}"

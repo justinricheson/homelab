@@ -21,7 +21,7 @@ Use this checklist for an empty HA volume. If you restored the HA volume, check
    during onboarding if you use phone presence. For weather, add **Meteorologisk
    institutt (Met.no)** if onboarding didn't add it.
 
-The installer supplies the Home dashboard, four automations, and the OIDC and
+The installer supplies the Home dashboard, declarative automations, and the OIDC and
 Frigate integration files. The connections below can be added afterward.
 Until then, tiles may show unavailable, MQTT triggers may be inactive, and
 phone alerts won't work. Don't recreate the automations in the UI.
@@ -61,11 +61,18 @@ phone alerts won't work. Don't recreate the automations in the UI.
    action name, update [automations.yaml](files/automations.yaml) to match
    and rerun the HA installer.
 
+## Grafana alert notifications
+
+Grafana publishes alerts to the internal MQTT broker. Home Assistant sends
+firing, repeat, and resolved notifications to the iPhone. Grafana repeats a
+still-firing alert every 24 hours. The first run after installing the new
+timestamped status topics may show stale until fresh status arrives.
+
 ## Verify
 
 1. After connecting MQTT and Frigate, restart **Home Assistant** from **Settings
    → System** so startup triggers load with the integrations available.
-2. Confirm all four automations are enabled in **Settings → Automations & scenes**.
+2. Confirm the expected automations are enabled in **Settings → Automations & scenes**.
    Check both Home tiles, press remote button 1 to toggle Lamp, and check the
    sunset-on and midnight-off automations target Lamp.
 3. Trigger a real garage or doorbell Frigate alert. Confirm the iPhone receives

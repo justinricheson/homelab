@@ -72,18 +72,33 @@ spec:
                 - |
                   set -u
                   while :; do
+                    pending=false
                     for event in /status/*.json; do
                       [ -f "$event" ] || continue
                       device="${event##*/}"
                       device="${device%.json}"
                       message="$(cat "$event")"
+                      published=true
                       if ! mosquitto_pub -h "$MQTT_HOST" -p "$MQTT_PORT" \
                         -t "$MQTT_TOPIC_PREFIX/$device/status" -m "$message" -q 1; then
                         echo "WARNING: Could not publish device backup metrics for $device." >&2
+                        published=false
                       fi
-                      rm -f "$event"
+                      if ! mosquitto_pub -h "$MQTT_HOST" -p "$MQTT_PORT" \
+                        -t "$MQTT_TOPIC_PREFIX/$device/$MQTT_LAST_STATUS_SUFFIX" \
+                        -m "$message" -q 1 -r; then
+                        echo "WARNING: Could not publish retained device backup status for $device." >&2
+                        published=false
+                      fi
+                      if [ "$published" = true ]; then
+                        rm -f "$event"
+                      else
+                        pending=true
+                      fi
                     done
-                    [ -f /status/done ] && exit 0
+                    if [ -f /status/done ] && [ "$pending" = false ]; then
+                      exit 0
+                    fi
                     sleep 1
                   done
               env:
@@ -93,6 +108,8 @@ spec:
                   value: {{ .Values.backup.mqtt.port | quote }}
                 - name: MQTT_TOPIC_PREFIX
                   value: {{ .Values.backup.mqtt.topicPrefix | quote }}
+                - name: MQTT_LAST_STATUS_SUFFIX
+                  value: {{ .Values.backup.mqtt.lastStatusSuffix | quote }}
               securityContext:
                 allowPrivilegeEscalation: false
                 capabilities:

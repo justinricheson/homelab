@@ -59,3 +59,30 @@
             https://ha.DOMAIN_HOME/api/frigate/notifications/{{ trigger.payload_json['after']['data']['detections'][0] }}/thumbnail.jpg
           url: "/?more-info-entity-id=camera.{{ trigger.payload_json['after']['camera'] }}"
   mode: queued
+
+- id: grafana-alerts-to-notifications
+  alias: Grafana alerts to phone
+  triggers:
+    - trigger: mqtt
+      topic: grafana/alerts
+  conditions:
+    - condition: template
+      value_template: "{{ trigger.payload_json.get('status') in ['firing', 'resolved'] }}"
+  actions:
+    - variables:
+        alert_status: "{{ trigger.payload_json.get('status', 'unknown') }}"
+        alert_name: "{{ trigger.payload_json.get('commonLabels', {}).get('alertname', 'Grafana alert') }}"
+        alert_summary: >-
+          {% set annotations = trigger.payload_json.get('commonAnnotations', {}) -%}
+          {% if alert_status == 'resolved' -%}
+            {{ annotations.get('recovery') or 'The alert has cleared.' }}
+          {%- else -%}
+            {{ annotations.get('summary') or trigger.payload_json.get('message') or 'No alert summary was provided.' }}
+          {%- endif -%}
+          {% set topic = trigger.payload_json.get('commonLabels', {}).get('topic') -%}
+          {% if topic %} ({{ topic }}){% endif %}
+    - action: notify.mobile_app_justin_s_iphone
+      data:
+        title: "{{ 'Alert' if alert_status == 'firing' else 'Resolved' }}: {{ alert_name }}"
+        message: "{{ alert_summary }}"
+  mode: queued

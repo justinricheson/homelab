@@ -4,6 +4,44 @@ set -e
 
 export KUBECONFIG="$HOME/.kube/config"
 DIR="$(cd "$(dirname "$0")" && pwd)"
+
+DEFAULT_COMPONENTS=(
+  metallb
+  cert-manager
+  traefik
+  longhorn
+  authelia
+  technitium-dns
+  mosquitto
+  influxdb
+  telegraf
+  grafana
+  zigbee2mqtt
+  go2rtc
+  frigate
+  home-assistant
+  tailscale
+  immich
+  immichframe
+  restic
+  syncthing
+  device-backups
+)
+
+if [[ "$#" -gt 0 ]]; then
+  COMPONENTS=("$@")
+else
+  COMPONENTS=("${DEFAULT_COMPONENTS[@]}")
+fi
+
+for component in "${COMPONENTS[@]}"; do
+  if [[ ! "$component" =~ ^[a-z0-9][a-z0-9-]*$ || ! -f "$DIR/$component/install.sh" ]]; then
+    echo "ERROR: Unknown component '$component'." >&2
+    echo "Valid components: ${DEFAULT_COMPONENTS[*]}" >&2
+    exit 2
+  fi
+done
+
 source "$DIR/secrets.sh"
 k0s_secrets_init
 
@@ -11,42 +49,8 @@ k0s_secrets_init
 
 helm repo update
 
-k0s_run_installer "$DIR/metallb/install.sh"
-
-k0s_run_installer "$DIR/cert-manager/install.sh"
-
-k0s_run_installer "$DIR/traefik/install.sh"
-
-k0s_run_installer "$DIR/longhorn/install.sh"
-
-k0s_run_installer "$DIR/authelia/install.sh"
-
-k0s_run_installer "$DIR/technitium-dns/install.sh"
-
-k0s_run_installer "$DIR/mosquitto/install.sh"
-
-k0s_run_installer "$DIR/influxdb/install.sh"
-
-k0s_run_installer "$DIR/telegraf/install.sh"
-
-k0s_run_installer "$DIR/grafana/install.sh"
-
-k0s_run_installer "$DIR/zigbee2mqtt/install.sh"
-
-k0s_run_installer "$DIR/go2rtc/install.sh"
-
-k0s_run_installer "$DIR/frigate/install.sh"
-
-k0s_run_installer "$DIR/home-assistant/install.sh"
-
-k0s_run_installer "$DIR/tailscale/install.sh"
-
-k0s_run_installer "$DIR/immich/install.sh"
-
-k0s_run_installer "$DIR/immichframe/install.sh"
-
-k0s_run_installer "$DIR/restic/install.sh"
-
-k0s_run_installer "$DIR/syncthing/install.sh"
-
-k0s_run_installer "$DIR/device-backups/install.sh"
+for component in "${COMPONENTS[@]}"; do
+  echo
+  echo "Installing $component"
+  k0s_run_installer "$DIR/$component/install.sh"
+done
