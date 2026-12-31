@@ -1,13 +1,7 @@
 #!/bin/bash
 
-set -eo pipefail
+: "${K0S_COMPONENT:?Run ./k0s-cluster/install.sh technitium-dns}"
 
-DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/../cluster-params.sh"
-source "$DIR/../secrets.sh"
-k0s_secrets_init
-echo -e "\n\nInstalling technitium-dns"
-echo -e "=========================================================================================="
 SERVICE_USER=user-01
 k0s_apply_env_secret technitium-dns technitium-dns-auth \
   username "${SERVICE_USER}-username" \
@@ -40,7 +34,7 @@ helm upgrade technitium-dns-post "$DIR/post" \
   --install
 
 # Helm waits for the post chart's Job hook to finish on every install/upgrade.
-DNS_USER="$(k0s_secret_get "$SERVICE_USER-username")"
-DNS_PASS="$(k0s_secret_get "$SERVICE_USER-password")"
-OIDC_SECRET="$(k0s_secret_get authelia-oidc-secret)"
+DNS_USER="$(secret_get "$SERVICE_USER-username")"
+DNS_PASS="$(secret_get "$SERVICE_USER-password")"
+OIDC_SECRET="$(secret_get authelia-oidc-secret)"
 printf '%s\0%s\0%s' "$DNS_USER" "$DNS_PASS" "$OIDC_SECRET" | python3 "$DIR/scripts/configure-sso.py" "$DOMAIN_HOME"

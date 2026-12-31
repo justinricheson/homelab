@@ -7,7 +7,7 @@ Use this checklist for an empty HA volume. If you restored the HA volume, check
 
 1. For a cluster rebuild, run `./k0s-cluster/install.sh` from the repo root.
    It installs Authelia, Mosquitto, Zigbee2MQTT and Frigate before HA. If only
-   HA needs rebuilding, run `./k0s-cluster/home-assistant/install.sh`.
+   HA needs rebuilding, run `./k0s-cluster/install.sh home-assistant`.
 2. Open [Home Assistant](https://ha.home.justinricheson.com/). The installer
    creates the local owner from KeePass `user-01-username` and `user-01-password`.
    Finish any remaining onboarding with that account. Keep local login available.

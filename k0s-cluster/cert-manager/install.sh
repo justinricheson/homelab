@@ -1,12 +1,7 @@
 #!/bin/bash
 
-set -e
+: "${K0S_COMPONENT:?Run ./k0s-cluster/install.sh cert-manager}"
 
-DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/../secrets.sh"
-k0s_secrets_init
-echo -e "\n\nInstalling cert-manager"
-echo -e "=========================================================================================="
 VERSION_CERT_MGR_HELM=v1.21.3 # https://cert-manager.io - curl -s "https://quay.io/api/v1/repository/jetstack/charts/cert-manager/tag/?onlyActiveTags=true&limit=100" | jq -r '.tags[].name' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -5
 
 helm upgrade cert-manager oci://quay.io/jetstack/charts/cert-manager \

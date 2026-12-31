@@ -1,13 +1,7 @@
 #!/bin/bash
 
-set -eo pipefail
+: "${K0S_COMPONENT:?Run ./k0s-cluster/install.sh immich}"
 
-DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/../cluster-params.sh"
-source "$DIR/../secrets.sh"
-k0s_secrets_init
-echo -e "\n\nInstalling immich"
-echo -e "=========================================================================================="
 SERVICE_USER=user-01
 
 VERSION_IMMICH_HELM=0.14.0 # https://github.com/immich-app/immich-charts/releases
@@ -34,7 +28,7 @@ helm upgrade immich-prep "$DIR/prep" \
   --create-namespace \
   --install
 
-k0s_run_installer "$DIR/scripts/reconcile-db-user.sh"
+( source "$DIR/scripts/reconcile-db-user.sh" )
 
 IMMICH_SERVER_EXISTS=0
 if kubectl get deployment immich-server --namespace immich >/dev/null 2>&1; then
@@ -67,4 +61,4 @@ if [[ "$IMMICH_SERVER_EXISTS" -eq 1 ]]; then
     >/dev/null
 fi
 kubectl rollout status deployment/immich-server --namespace immich --timeout=300s
-k0s_run_installer "$DIR/scripts/reconcile-library.sh"
+( source "$DIR/scripts/reconcile-library.sh" )

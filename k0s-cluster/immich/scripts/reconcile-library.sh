@@ -1,16 +1,12 @@
 #!/bin/bash
 
-set -euo pipefail
+: "${K0S_COMPONENT:?Run ./k0s-cluster/install.sh immich}"
+set -u
 
-DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/../../cluster-params.sh"
-source "$DIR/../../secrets.sh"
-k0s_secrets_init
-
-ACCOUNTS="$(jq -c '.users | with_entries(select(.value.immichRole != null) | .value = .value.immichRole)' "$DIR/../../authelia/files/users.json")"
+ACCOUNTS="$(jq -c '.users | with_entries(select(.value.immichRole != null) | .value = .value.immichRole)' "$DIR/../authelia/files/users.json")"
 ADMIN_ID=user-01
-ADMIN_USERNAME="$(k0s_secret_get "$ADMIN_ID-username")"
-ADMIN_PASSWORD="$(k0s_secret_get "$ADMIN_ID-password")"
+ADMIN_USERNAME="$(secret_get "$ADMIN_ID-username")"
+ADMIN_PASSWORD="$(secret_get "$ADMIN_ID-password")"
 IMMICH_EMAIL="${ADMIN_USERNAME}@${DOMAIN_HOME}"
 MEMBER_IDS="$(jq -r --arg owner "$ADMIN_ID" 'keys_unsorted[] | select(. != $owner)' <<< "$ACCOUNTS")"
 IMMICH_API_URL="https://photos.${DOMAIN_HOME}/api"
@@ -112,7 +108,7 @@ LOGIN_PASSWORD="$(json_string "$ADMIN_PASSWORD")"
 LOGIN_PAYLOAD="$(printf '{"email":%s,"password":%s}' \
   "$LOGIN_EMAIL" "$LOGIN_PASSWORD")"
 if ! api_request POST /auth/login "$LOGIN_PAYLOAD" true; then
-  ADMIN_OLD_PASSWORD="$(k0s_secret_get "$ADMIN_ID-password-old")"
+  ADMIN_OLD_PASSWORD="$(secret_get "$ADMIN_ID-password-old")"
   if [[ "$ADMIN_OLD_PASSWORD" == "$ADMIN_PASSWORD" ]]; then
     echo "ERROR: Immich admin login failed with the current KeePass password." >&2
     exit 1
@@ -143,8 +139,8 @@ IMMICH_USER_ID="$(jq -er '.userId | select(type == "string" and length > 0)' <<<
 # The provisioning account owns the library. Reconcile the remaining accounts by role.
 for id in $MEMBER_IDS; do
   ROLE="$(jq -er --arg id "$id" '.[$id]' <<< "$ACCOUNTS")"
-  MEMBER_USERNAME="$(k0s_secret_get "$id-username")"
-  MEMBER_PASSWORD="$(k0s_secret_get "$id-password")"
+  MEMBER_USERNAME="$(secret_get "$id-username")"
+  MEMBER_PASSWORD="$(secret_get "$id-password")"
   MEMBER_EMAIL="${MEMBER_USERNAME}@${DOMAIN_HOME}"
   api_request GET /admin/users
   MATCH="$(printf '%s\n%s' "$(json_string "$MEMBER_EMAIL")" "$API_BODY" | jq -sc '

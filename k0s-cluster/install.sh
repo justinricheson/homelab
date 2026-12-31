@@ -1,9 +1,9 @@
 #!/bin/bash
 
-set -e
+set -eo pipefail
 
 export KUBECONFIG="$HOME/.kube/config"
-DIR="$(cd "$(dirname "$0")" && pwd)"
+CLUSTER_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 DEFAULT_COMPONENTS=(
   metallb
@@ -34,23 +34,37 @@ else
   COMPONENTS=("${DEFAULT_COMPONENTS[@]}")
 fi
 
+needs_secrets=false
 for component in "${COMPONENTS[@]}"; do
-  if [[ ! "$component" =~ ^[a-z0-9][a-z0-9-]*$ || ! -f "$DIR/$component/install.sh" ]]; then
+  if [[ ! "$component" =~ ^[a-z0-9][a-z0-9-]*$ || ! -f "$CLUSTER_DIR/$component/install.sh" ]]; then
     echo "ERROR: Unknown component '$component'." >&2
     echo "Valid components: ${DEFAULT_COMPONENTS[*]}" >&2
     exit 2
   fi
+  case "$component" in
+    metallb|traefik|telegraf) ;;
+    *) needs_secrets=true ;;
+  esac
 done
 
-source "$DIR/secrets.sh"
-k0s_secrets_init
+source "$CLUSTER_DIR/cluster-params.sh"
+source "$CLUSTER_DIR/secrets.sh"
+if [[ "$needs_secrets" == true ]]; then
+  source "$CLUSTER_DIR/../common/secrets.sh"
+  secrets_init
+fi
 
-"$DIR/_cluster/scripts/tag-nodes.sh"
+"$CLUSTER_DIR/_cluster/scripts/tag-nodes.sh"
 
 helm repo update
 
-for component in "${COMPONENTS[@]}"; do
-  echo
-  echo "Installing $component"
-  k0s_run_installer "$DIR/$component/install.sh"
+for K0S_COMPONENT in "${COMPONENTS[@]}"; do
+  printf '\n\nInstalling %s\n' "$K0S_COMPONENT"
+  echo "=========================================================================================="
+  # Inherit the shared configuration, but isolate each installer's variables and traps.
+  (
+    set --
+    DIR="$CLUSTER_DIR/$K0S_COMPONENT"
+    source "$DIR/install.sh"
+  )
 done

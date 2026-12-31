@@ -1,13 +1,7 @@
 #!/bin/bash
 
-set -e
+: "${K0S_COMPONENT:?Run ./k0s-cluster/install.sh device-backups}"
 
-DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/../cluster-params.sh"
-source "$DIR/../secrets.sh"
-k0s_secrets_init
-echo -e "\n\nInstalling device-backups"
-echo -e "=========================================================================================="
 SERVICE_USER=user-01
 
 VERSION_DEVICE_BACKUPS_PYTHON_IMG=3.15.3-slim-bookworm # https://hub.docker.com/_/python/tags?name=slim-bookworm

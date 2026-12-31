@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-source "$(dirname "${BASH_SOURCE[0]}")/../keepass.env"
+source "$(dirname "${BASH_SOURCE[0]}")/../common/secrets.sh"
 BACKUP_VOLUME="${BACKUP_VOLUME:-}"
 RESTIC_REPOSITORY="${EXTERNAL_RESTIC_REPOSITORY:-}"
 RESTIC_CACHE_DIR="${RESTIC_CACHE_DIR:-${TMPDIR:-/tmp}/nas-restic-external-cache}"
@@ -63,17 +63,13 @@ select_backup_volume() {
   echo "Selected target: $BACKUP_VOLUME"
 }
 
-for command_name in keepassxc-cli restic jq shasum osascript diskutil; do
+for command_name in restic jq shasum osascript diskutil; do
   if ! command -v "$command_name" >/dev/null 2>&1; then
     echo "ERROR: Required command not found: $command_name" >&2
     exit 1
   fi
 done
 
-if [[ ! -f "$K0S_KEEPASS_DB" ]]; then
-  echo "ERROR: KeePassXC database not found: $K0S_KEEPASS_DB" >&2
-  exit 1
-fi
 if [[ ! -t 0 ]]; then
   echo "ERROR: Run this script from an interactive terminal." >&2
   exit 1
@@ -88,38 +84,10 @@ if [[ -z "$backup_mount_line" || "$backup_mount_line" == *"(smbfs,"* ]]; then
   exit 1
 fi
 
-echo "Unlock KeePassXC to read the Restic repository password."
-if ! secret_notes="$(keepassxc-cli show --show-protected --attributes Notes \
-  "$K0S_KEEPASS_DB" "$K0S_KEEPASS_ENTRY")"; then
-  echo "ERROR: Could not read KeePassXC entry: $K0S_KEEPASS_ENTRY" >&2
-  exit 1
-fi
-
-get_secret() {
-  local wanted="$1" line entry key value result="" matches=0
-  while IFS= read -r line; do
-    line="${line%$'\r'}"
-    [[ "$line" == "k0s secrets "* ]] || continue
-    entry="${line#k0s secrets }"
-    [[ "$entry" == *:* ]] || continue
-    key="${entry%%:*}"
-    value="${entry#*:}"
-    [[ "$value" == " "* ]] && value="${value# }"
-    if [[ "$key" == "$wanted" ]]; then
-      result="$value"
-      matches=$((matches + 1))
-    fi
-  done <<< "$secret_notes"
-  if [[ "$matches" -ne 1 ]]; then
-    echo "ERROR: Expected exactly one KeePassXC secret named '$wanted'; found $matches." >&2
-    return 1
-  fi
-  printf '%s' "$result"
-}
-
-NAS_USERNAME="$(get_secret nas-readonly-username)"
-RESTIC_PASSWORD="$(get_secret nas-restic-repository-password)"
-unset secret_notes
+secrets_init
+NAS_USERNAME="$(secret_get nas-readonly-username)"
+RESTIC_PASSWORD="$(secret_get nas-restic-repository-password)"
+secrets_clear
 SOURCE_MOUNTED_BY_SCRIPT=0
 
 cleanup() {

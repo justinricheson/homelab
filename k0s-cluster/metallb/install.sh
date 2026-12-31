@@ -1,11 +1,6 @@
 #!/bin/bash
 
-set -e
-
-DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/../cluster-params.sh"
-echo -e "\n\nInstalling metallb"
-echo -e "=========================================================================================="
+: "${K0S_COMPONENT:?Run ./k0s-cluster/install.sh metallb}"
 
 VERSION_METALLB_HELM=0.16.2 # https://metallb.io - helm search repo metallb/metallb --versions | grep -v 'alpha\|beta\|rc' | head -5
 

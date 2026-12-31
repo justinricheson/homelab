@@ -1,13 +1,6 @@
 #!/bin/bash
 
-set -e
-
-DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/../cluster-params.sh"
-source "$DIR/../secrets.sh"
-k0s_secrets_init
-echo -e "\n\nInstalling restic"
-echo -e "=========================================================================================="
+: "${K0S_COMPONENT:?Run ./k0s-cluster/install.sh restic}"
 
 VERSION_SMB_CSI_HELM=1.20.4  # https://github.com/kubernetes-csi/csi-driver-smb - helm search repo csi-driver-smb/csi-driver-smb --versions | head -5
 VERSION_RESTIC_IMG=0.20.0    # https://hub.docker.com/r/restic/restic/tags

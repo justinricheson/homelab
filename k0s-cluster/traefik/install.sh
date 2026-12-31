@@ -1,11 +1,6 @@
 #!/bin/bash
 
-set -e
-
-DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/../cluster-params.sh"
-echo -e "\n\nInstalling traefik"
-echo -e "=========================================================================================="
+: "${K0S_COMPONENT:?Run ./k0s-cluster/install.sh traefik}"
 
 VERSION_TRAEFIK_HELM=43.2.0 # https://traefik.io - helm search repo traefik/traefik --versions | grep -v 'alpha\|beta\|rc' | head -5
 VERSION_TRAEFIK_IMG=v3.8.2 # https://github.com/traefik/traefik/releases

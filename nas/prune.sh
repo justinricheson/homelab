@@ -13,22 +13,18 @@ if [[ $# -eq 1 ]]; then
   apply=true
 fi
 
-source "$(dirname "${BASH_SOURCE[0]}")/../keepass.env"
+source "$(dirname "${BASH_SOURCE[0]}")/../common/secrets.sh"
 AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-1}"
 S3_REPOSITORY="s3:s3.amazonaws.com/nas-backup-790055257995-us-east-1-an/restic"
 BACKUP_VOLUME="${BACKUP_VOLUME:-/Volumes/backup}"
 
-for command_name in keepassxc-cli restic; do
+for command_name in restic; do
   if ! command -v "$command_name" >/dev/null 2>&1; then
     echo "ERROR: Required command not found: $command_name" >&2
     exit 1
   fi
 done
 
-if [[ ! -f "$K0S_KEEPASS_DB" ]]; then
-  echo "ERROR: KeePassXC database not found: $K0S_KEEPASS_DB" >&2
-  exit 1
-fi
 if [[ ! -t 0 ]]; then
   echo "ERROR: Run this script from an interactive terminal." >&2
   exit 1
@@ -58,42 +54,13 @@ case "$repository_choice" in
     ;;
 esac
 
-echo "Unlock KeePassXC to read the Restic repository password."
-if ! secret_notes="$(keepassxc-cli show --show-protected --attributes Notes \
-  "$K0S_KEEPASS_DB" "$K0S_KEEPASS_ENTRY")"; then
-  echo "ERROR: Could not read KeePassXC entry: $K0S_KEEPASS_ENTRY" >&2
-  exit 1
-fi
-
-get_secret() {
-  local wanted="$1" line entry key value result="" matches=0
-  while IFS= read -r line; do
-    line="${line%$'\r'}"
-    [[ "$line" == "k0s secrets "* ]] || continue
-    entry="${line#k0s secrets }"
-    [[ "$entry" == *:* ]] || continue
-    key="${entry%%:*}"
-    value="${entry#*:}"
-    [[ "$value" == " "* ]] && value="${value# }"
-    if [[ "$key" == "$wanted" ]]; then
-      result="$value"
-      matches=$((matches + 1))
-    fi
-  done <<< "$secret_notes"
-
-  if [[ "$matches" -ne 1 ]]; then
-    echo "ERROR: Expected exactly one KeePassXC secret named '$wanted'; found $matches." >&2
-    return 1
-  fi
-  printf '%s' "$result"
-}
-
-RESTIC_PASSWORD="$(get_secret nas-restic-repository-password)"
+secrets_init
+RESTIC_PASSWORD="$(secret_get nas-restic-repository-password)"
 if [[ "$repository_choice" == 1 ]]; then
-  AWS_ACCESS_KEY_ID="$(get_secret nas-restic-prune-access-key-id)"
-  AWS_SECRET_ACCESS_KEY="$(get_secret nas-restic-prune-secret-access-key)"
+  AWS_ACCESS_KEY_ID="$(secret_get nas-restic-prune-access-key-id)"
+  AWS_SECRET_ACCESS_KEY="$(secret_get nas-restic-prune-secret-access-key)"
 fi
-unset secret_notes
+secrets_clear
 trap 'unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY RESTIC_PASSWORD' EXIT
 
 restic_cmd() {

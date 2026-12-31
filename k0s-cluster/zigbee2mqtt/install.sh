@@ -1,13 +1,7 @@
 #!/bin/bash
 
-set -e
+: "${K0S_COMPONENT:?Run ./k0s-cluster/install.sh zigbee2mqtt}"
 
-DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/../cluster-params.sh"
-source "$DIR/../secrets.sh"
-k0s_secrets_init
-echo -e "\n\nInstalling zigbee2mqtt"
-echo -e "=========================================================================================="
 k0s_apply_env_secret zigbee2mqtt zigbee2mqtt-mqtt-auth \
   username mqtt-username \
   password mqtt-password

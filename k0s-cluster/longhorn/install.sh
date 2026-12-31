@@ -1,13 +1,6 @@
 #!/bin/bash
 
-set -e
-
-DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/../cluster-params.sh"
-source "$DIR/../secrets.sh"
-k0s_secrets_init
-echo -e "\n\nInstalling longhorn"
-echo -e "=========================================================================================="
+: "${K0S_COMPONENT:?Run ./k0s-cluster/install.sh longhorn}"
 
 VERSION_LONGHORN_HELM=1.13.0 # https://longhorn.io - helm search repo longhorn --versions | grep -v 'alpha\|beta\|rc' | head -5
 

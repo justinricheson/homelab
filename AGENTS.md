@@ -2,7 +2,7 @@
 
 ## Kubernetes upgrades (`k0s-cluster`)
 
-- Use `k0s-cluster/install.sh` to determine component order. For a single-component upgrade, update that component's files and run its `install.sh`; do not deploy it with direct `helm upgrade` commands or run the full cluster installer unnecessarily.
+- Use `k0s-cluster/install.sh` to determine component order. For a single-component upgrade, update that component's files and run `./k0s-cluster/install.sh <component>`. Component scripts are sourced by the main installer. Avoid direct `helm upgrade` commands and unnecessary full cluster installs.
 - Read the component's current install script, values, templates, and relevant upstream release notes before changing a pin. Check both the latest chart and the application/image version: chart `version`, `appVersion`, and the actual image tag can differ.
 - Prefer official project documentation, release notes, and registries when checking versions or breaking changes. Preserve the existing comment that explains how to find newer versions when editing a version pin.
 - Pin an image separately when the chart default is floating or does not select the intended application version. Avoid redundant image pins when a pinned chart selects an exact `appVersion` by default.

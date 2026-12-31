@@ -4,13 +4,14 @@
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$DIR/../k0s-cluster/cluster-params.sh"
-source "$DIR/../k0s-cluster/secrets.sh"
+source "$DIR/../common/secrets.sh"
 
-k0s_secrets_init
+secrets_init
 SERVICE_USER=user-01
-admin_username="$(k0s_secret_get "${SERVICE_USER}-username")"
-admin_password="$(k0s_secret_get "${SERVICE_USER}-password")"
-volume_password="$(k0s_secret_get nas-volume-encryption-password)"
+admin_username="$(secret_get "${SERVICE_USER}-username")"
+admin_password="$(secret_get "${SERVICE_USER}-password")"
+volume_password="$(secret_get nas-volume-encryption-password)"
+secrets_clear
 if [[ -z "$admin_username" || -z "$admin_password" || -z "$volume_password" ]]; then
   echo "ERROR: NAS login credentials and the volume encryption password are required." >&2
   exit 1

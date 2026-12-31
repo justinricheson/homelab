@@ -1,19 +1,17 @@
 #!/bin/bash
-set -euo pipefail
 
-DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/../../secrets.sh"
-source "$DIR/../../cluster-params.sh"
-k0s_secrets_init
+: "${K0S_COMPONENT:?Run ./k0s-cluster/install.sh authelia}"
+set -u
+
 k0s_ensure_namespace authelia
 
 # Fill the Authelia user records from KeePass without storing credentials in Git.
-access="$(jq -ce '.users | with_entries(.value = .value.groups)' "$DIR/../files/users.json")"
+access="$(jq -ce '.users | with_entries(.value = .value.groups)' "$DIR/files/users.json")"
 previous="$(kubectl get secret authelia-users -n authelia --ignore-not-found -o jsonpath='{.data.users\.json}' | openssl base64 -d -A)"
 users='{}'
 for id in $(jq -r 'keys[]' <<< "$access"); do
-  name="$(k0s_secret_get "$id-username")"
-  password="$(k0s_secret_get "$id-password")"
+  name="$(secret_get "$id-username")"
+  password="$(secret_get "$id-password")"
   hash="$(jq -r --arg n "$name" '.users[$n].password // empty' <<< "$previous")"
   if [[ -z "$hash" ]] || ! printf '%s' "$password" | htpasswd -vi /dev/fd/3 user 3<<<"user:$hash" >/dev/null 2>&1; then
     line="$(printf '%s' "$password" | htpasswd -inB -C 12 user)"

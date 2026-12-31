@@ -6,60 +6,27 @@
 
 set -euo pipefail
 
-source "$(dirname "${BASH_SOURCE[0]}")/../keepass.env"
+source "$(dirname "${BASH_SOURCE[0]}")/../common/secrets.sh"
 S3_BUCKET="nas-backup-790055257995-us-east-1-an"
 S3_PREFIX="restic"
 AWS_DEFAULT_REGION="us-east-1"
 
-for command_name in keepassxc-cli rclone; do
+for command_name in rclone; do
   if ! command -v "$command_name" >/dev/null 2>&1; then
     echo "ERROR: Required command not found: $command_name" >&2
     exit 1
   fi
 done
 
-if [[ ! -f "$K0S_KEEPASS_DB" ]]; then
-  echo "ERROR: KeePassXC database not found: $K0S_KEEPASS_DB" >&2
-  exit 1
-fi
 if [[ ! -t 0 ]]; then
   echo "ERROR: Run this script from an interactive terminal." >&2
   exit 1
 fi
 
-echo "Unlock KeePassXC to read the elevated NAS Restic credentials."
-if ! secret_notes="$(keepassxc-cli show --show-protected --attributes Notes \
-  "$K0S_KEEPASS_DB" "$K0S_KEEPASS_ENTRY")"; then
-  echo "ERROR: Could not read KeePassXC entry: $K0S_KEEPASS_ENTRY" >&2
-  exit 1
-fi
-
-get_secret() {
-  local wanted="$1" line entry key value result="" matches=0
-  while IFS= read -r line; do
-    line="${line%$'\r'}"
-    [[ "$line" == "k0s secrets "* ]] || continue
-    entry="${line#k0s secrets }"
-    [[ "$entry" == *:* ]] || continue
-    key="${entry%%:*}"
-    value="${entry#*:}"
-    [[ "$value" == " "* ]] && value="${value# }"
-    if [[ "$key" == "$wanted" ]]; then
-      result="$value"
-      matches=$((matches + 1))
-    fi
-  done <<< "$secret_notes"
-
-  if [[ "$matches" -ne 1 ]]; then
-    echo "ERROR: Expected exactly one KeePassXC secret named '$wanted'; found $matches." >&2
-    return 1
-  fi
-  printf '%s' "$result"
-}
-
-AWS_ACCESS_KEY_ID="$(get_secret nas-restic-prune-access-key-id)"
-AWS_SECRET_ACCESS_KEY="$(get_secret nas-restic-prune-secret-access-key)"
-unset secret_notes
+secrets_init
+AWS_ACCESS_KEY_ID="$(secret_get nas-restic-prune-access-key-id)"
+AWS_SECRET_ACCESS_KEY="$(secret_get nas-restic-prune-secret-access-key)"
+secrets_clear
 trap 'unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY' EXIT
 
 read -r -p "Restore S3 state from how many days ago? [7]: " days

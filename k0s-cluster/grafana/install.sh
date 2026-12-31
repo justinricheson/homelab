@@ -1,13 +1,7 @@
 #!/bin/bash
 
-set -e
+: "${K0S_COMPONENT:?Run ./k0s-cluster/install.sh grafana}"
 
-DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/../cluster-params.sh"
-source "$DIR/../secrets.sh"
-k0s_secrets_init
-echo -e "\n\nInstalling grafana"
-echo -e "=========================================================================================="
 SERVICE_USER=user-01
 
 VERSION_GRAFANA_HELM=15.0.0 # https://github.com/grafana-community/helm-charts - helm search repo grafana-community/grafana --versions | head -5

@@ -1,16 +1,13 @@
 #!/bin/bash
 
-set -e
+: "${K0S_COMPONENT:?Run ./k0s-cluster/install.sh immich}"
 
-DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/../../secrets.sh"
-k0s_secrets_init
 SERVICE_USER=user-01
 
 NAMESPACE=immich
 POD=immich-postgres-0
-DB_USERNAME="$(k0s_secret_get "${SERVICE_USER}-username")"
-DB_PASSWORD="$(k0s_secret_get "${SERVICE_USER}-password")"
+DB_USERNAME="$(secret_get "${SERVICE_USER}-username")"
+DB_PASSWORD="$(secret_get "${SERVICE_USER}-password")"
 
 if [[ ! "$DB_USERNAME" =~ ^[a-z_][a-z0-9_]*$ ]]; then
   echo "ERROR: ${SERVICE_USER}-username must be a lowercase PostgreSQL role name (letters, digits, underscores)." >&2
