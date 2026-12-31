@@ -121,7 +121,36 @@ config: |
 nodeSelector:
   intel-gpu: "true"
 
+# TODO: Remove this init container, its image override and mounts once the
+# deployed release includes the fix and previews survive a restart on SMB.
+# https://github.com/blakeblackshear/frigate/pull/25048/commits/bde8f8da8d945326b1047e73fc8c9bbfcf0e8f73
+extraInitContainers:
+  - name: patch-preview-cache
+    image: "" # Same Frigate image as the main container, supplied by install.sh
+    command: ["python3", "-c"]
+    args:
+      - |
+        from pathlib import Path
+
+        source = Path("/opt/frigate/frigate/output/output.py").read_text()
+        prefix, marker, tail = source.partition("def move_preview_frames(")
+        body, end, rest = tail.partition("\ndef ")
+        if not marker or body.count("except shutil.Error:") != 1:
+            raise SystemExit("Frigate preview cache handler changed. Review or remove the backport.")
+        body = body.replace("except shutil.Error:", "except OSError:")
+        # Include the failing path and errno for both PermissionError and OSError.
+        body = body.replace("logger.error(", "logger.exception(")
+        patched = prefix + marker + body + end + rest
+        compile(patched, "output.py", "exec")
+        Path("/patch/output.py").write_text(patched)
+        print("Applied Frigate preview cache OSError backport with exception logging.")
+    volumeMounts:
+      - name: preview-patch
+        mountPath: /patch
+
 extraVolumes:
+  - name: preview-patch
+    emptyDir: {}
   - name: frigate-media
     persistentVolumeClaim:
       claimName: frigate-media
@@ -131,6 +160,10 @@ extraVolumes:
       path: /dev/dri
       type: Directory
 extraVolumeMounts:
+  - name: preview-patch
+    mountPath: /opt/frigate/frigate/output/output.py
+    subPath: output.py
+    readOnly: true
   - name: frigate-media
     mountPath: /media/frigate
   - name: dev-dri

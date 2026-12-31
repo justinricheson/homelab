@@ -35,6 +35,7 @@ helm upgrade frigate blakeblackshear/frigate \
   --version $VERSION_FRIGATE_HELM \
   --values "$DIR/values.yaml" \
   --set image.tag=$VERSION_FRIGATE_IMG \
+  --set-string "extraInitContainers[0].image=ghcr.io/blakeblackshear/frigate:$VERSION_FRIGATE_IMG" \
   --namespace frigate \
   --create-namespace \
   --install
