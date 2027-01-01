@@ -1,0 +1,11 @@
+---
+# https://technitium.com/dns/ — Portable App SHA256
+dns_version: '15.6.2'
+dns_checksum: sha256:51f2d4ebaf156a85035e820afde5e1d428f1920a37d7f0c65203fb1766917e08
+# https://dotnetcli.blob.core.windows.net/dotnet/release-metadata/10.0/releases.json — aspnetcore-runtime linux-arm64
+dns_runtime_version: '10.0.16'
+dns_runtime_checksum: sha512:8f7b6d3350e9c7387fa55dc8deb19c8a797462714d38343f016ef6c388cc78c38bc9fc5dfa5e317f2098dcd968a43dd1792dfdcdf25d29bd1587e6b1fbd3d0f6
+dns_root: /opt/technitium
+dns_state: /var/lib/technitium
+dns_server_dir: "{{ dns_root }}/server/{{ dns_version }}"
+dns_runtime_dir: "{{ dns_root }}/dotnet/{{ dns_runtime_version }}"

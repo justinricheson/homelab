@@ -1,0 +1,83 @@
+---
+- name: Create the service account
+  ansible.builtin.user:
+    name: technitium
+    system: true
+    home: "{{ dns_state }}"
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Prepare private local storage
+  ansible.builtin.file:
+    path: "{{ dns_state }}"
+    state: directory
+    owner: technitium
+    group: technitium
+    mode: '0700'
+
+- name: Install verified releases
+  ansible.builtin.include_tasks: release.yml
+  loop:
+    - dir: "{{ dns_server_dir }}"
+      url: https://download.technitium.com/dns/DnsServerPortable.tar.gz
+      checksum: "{{ dns_checksum }}"
+    - dir: "{{ dns_runtime_dir }}"
+      url: "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/{{ dns_runtime_version }}/aspnetcore-runtime-{{ dns_runtime_version }}-linux-arm64.tar.gz"
+      checksum: "{{ dns_runtime_checksum }}"
+  loop_control:
+    loop_var: release
+    index_var: release_index
+    label: "{{ release.dir }}"
+  when: not dns_installed.results[release_index].stat.exists
+
+- name: Verify the private runtime and ICU before switching versions
+  ansible.builtin.command:
+    argv: [runuser, -u, technitium, --, "{{ dns_runtime_dir }}/dotnet", "{{ dns_server_dir }}/DnsServerApp.dll", --icu-test]
+  changed_when: false
+
+- name: Install the resolver unit
+  ansible.builtin.template:
+    src: technitium.service.j2
+    dest: /etc/systemd/system/technitium.service
+    mode: '0644'
+  register: dns_unit
+
+- name: Initialize and start DNS
+  block:
+    - name: Supply the initial admin password only during provisioning
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/write-credential.yml"
+      vars:
+        credential_content: "{{ hostvars['localhost'].dns_bootstrap_password }}"
+        credential_path: /run/technitium-bootstrap
+        credential_owner: technitium
+        credential_policy: replace
+      when: not dns_auth.stat.exists
+
+    - name: Enable independent startup and apply release changes
+      ansible.builtin.systemd_service:
+        name: technitium
+        enabled: true
+        daemon_reload: true
+        state: "{{ 'restarted' if dns_unit.changed or not dns_auth.stat.exists else 'started' }}"
+
+    - name: Wait for local authentication state
+      ansible.builtin.wait_for:
+        path: "{{ dns_state }}/auth.config"
+        timeout: 45
+  always:
+    - name: Discard the temporary bootstrap file
+      ansible.builtin.file:
+        path: /run/technitium-bootstrap
+        state: absent
+
+- name: Verify DNS directly before proceeding to the next Pi
+  delegate_to: localhost
+  become: false
+  ansible.builtin.command:
+    argv: [dig, "@{{ ansible_host }}", example.org, A, "{{ item }}", +short, +time=3, +tries=1]
+  loop: ['+notcp', '+tcp']
+  register: dns_query
+  changed_when: false
+  retries: 10
+  delay: 3
+  until: dns_query.rc == 0 and dns_query.stdout | length > 0

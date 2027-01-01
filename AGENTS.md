@@ -4,6 +4,7 @@
 
 - Write concise, ordered steps for setup, maintenance, verification and recovery. Omit symptom-specific troubleshooting advice.
 - Document what the operator needs to do, decide or verify. Keep behavior summaries generic. Link to code instead of listing automated tasks, checks or defaults.
+- Describe the current system in READMEs and runbooks. Keep migration reminders, planned changes and implementation history out of operator documentation.
 - Keep each Markdown prose paragraph, including list-item prose, on a single source line. Do not soft-wrap prose; preserve structural formatting in code blocks, tables and other Markdown syntax.
 
 ## Kubernetes upgrades (`k0s-cluster`)

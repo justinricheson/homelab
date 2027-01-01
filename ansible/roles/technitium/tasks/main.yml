@@ -1,0 +1,54 @@
+---
+- name: Identify the wired LAN
+  ansible.builtin.setup:
+    gather_subset: ['!all', '!min', network]
+    filter: "ansible_{{ wired_interface }}"
+
+- name: Require the reserved address on ARM64
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.architecture == 'aarch64'
+      - ansible_facts[wired_interface].ipv4.address == ansible_host
+    quiet: true
+
+- name: Check for existing credentials
+  ansible.builtin.stat:
+    path: "{{ dns_state }}/auth.config"
+    get_checksum: false
+    get_mime: false
+  register: dns_auth
+
+- name: Load the initial DNS administrator password
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/keepass.yml"
+  vars:
+    credential_name: user-01-password
+    credential_fact: dns_bootstrap_password
+  when: not ansible_check_mode and not dns_auth.stat.exists
+
+- name: Check the installed releases
+  ansible.builtin.stat:
+    path: "{{ item }}/.installed"
+  loop:
+    - "{{ dns_server_dir }}"
+    - "{{ dns_runtime_dir }}"
+  register: dns_installed
+
+- name: Preview missing releases
+  ansible.builtin.debug:
+    msg: "{{ item.item }} requires installation"
+  loop: "{{ dns_installed.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: ansible_check_mode and not item.stat.exists
+  changed_when: true
+
+- name: Inspect or install the systemd unit
+  ansible.builtin.template:
+    src: technitium.service.j2
+    dest: /etc/systemd/system/technitium.service
+    mode: '0644'
+  when: ansible_check_mode
+
+- name: Install the isolated resolver
+  ansible.builtin.include_tasks: install.yml
+  when: not ansible_check_mode

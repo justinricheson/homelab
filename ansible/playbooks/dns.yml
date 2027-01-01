@@ -1,0 +1,40 @@
+---
+- name: Check upstream releases from the control node
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - ../roles/technitium/defaults/main.yml
+  tasks:
+    - name: Compare pins with published releases
+      when: ansible_check_mode
+      block:
+        - name: Read Technitium releases
+          ansible.builtin.uri:
+            url: https://api.github.com/repos/TechnitiumSoftware/DnsServer/releases/latest
+            return_content: true
+          check_mode: false
+          register: dns_release
+
+        - name: Read .NET 10 servicing releases
+          ansible.builtin.uri:
+            url: https://dotnetcli.blob.core.windows.net/dotnet/release-metadata/10.0/releases.json
+            return_content: true
+          check_mode: false
+          register: runtime_release
+
+        - name: Report pinned and published versions
+          ansible.builtin.debug:
+            msg:
+              - "Technitium: {{ dns_version }} pinned, {{ dns_release.json.tag_name }} published"
+              - "ASP.NET Core: {{ dns_runtime_version }} pinned, {{ (runtime_release.content | from_json)['latest-runtime'] }} published"
+
+- name: Install native DNS one Pi at a time
+  hosts: dns_servers
+  order: reverse_sorted
+  serial: 1
+  any_errors_fatal: true
+  gather_facts: false
+  roles:
+    - preflight
+    - role: technitium
+      become: true

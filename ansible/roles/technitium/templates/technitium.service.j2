@@ -1,0 +1,32 @@
+[Unit]
+Description=Technitium DNS Server
+After=network.target
+
+[Service]
+User=technitium
+Group=technitium
+WorkingDirectory={{ dns_server_dir }}
+ExecStartPre=/usr/bin/test -s {{ dns_state }}/auth.config -o -s /run/technitium-bootstrap
+ExecStart={{ dns_runtime_dir }}/dotnet {{ dns_server_dir }}/DnsServerApp.dll {{ dns_state }} --stop-if-bind-fails
+Restart=always
+RestartSec=5
+UMask=0077
+Environment=DNS_SERVER_DOMAIN={{ inventory_hostname }}.{{ home_domain }}
+Environment=DNS_SERVER_WEB_SERVICE_LOCAL_ADDRESSES=127.0.0.1
+Environment=DNS_SERVER_RECURSION=UseSpecifiedNetworkACL
+Environment=DNS_SERVER_RECURSION_NETWORK_ACL={{ ansible_facts[wired_interface].ipv4.network }}/{{ ansible_facts[wired_interface].ipv4.prefix }}
+Environment="DNS_SERVER_FORWARDERS=https://cloudflare-dns.com/dns-query (1.1.1.1),https://cloudflare-dns.com/dns-query (1.0.0.1)"
+Environment=DNS_SERVER_FORWARDER_PROTOCOL=Https
+Environment=DNS_SERVER_ADMIN_PASSWORD_FILE=/run/technitium-bootstrap
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+LogsDirectory=technitium
+LogsDirectoryMode=0700
+ReadWritePaths={{ dns_state }}
+
+[Install]
+WantedBy=multi-user.target
