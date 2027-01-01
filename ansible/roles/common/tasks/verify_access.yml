@@ -1,0 +1,27 @@
+---
+- name: Test fresh SSH key login and noninteractive sudo from the control node
+  delegate_to: localhost
+  become: false
+  vars:
+    target: "{{ hostvars[inventory_hostname].node_ssh }}"
+  ansible.builtin.command:
+    argv:
+      - ssh
+      - -S
+      - none
+      - -oBatchMode=yes
+      - -oPreferredAuthentications=publickey
+      - -oStrictHostKeyChecking=yes
+      - -oUpdateHostKeys=no
+      - -oIdentitiesOnly=yes
+      - -oConnectTimeout=10
+      - -i
+      - "{{ target.keyPath | expanduser }}"
+      - -p
+      - "{{ target.port | string }}"
+      - "{{ item }}@{{ target.address }}"
+      - sudo -n /usr/bin/id -u
+  loop: [k0s, admin]
+  register: login_check
+  changed_when: false
+  failed_when: login_check.rc != 0 or login_check.stdout != '0'

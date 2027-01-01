@@ -1,8 +1,7 @@
 # Setup K0s
 
-- Check if cgroups are enabled
-  - `sudo cat /proc/cgroups`
-  - If not, refer to node-specific instructions
+- Complete [Ansible host setup](../ansible/README.md#fresh-hosts) first.
+  Verify the `memory` controller is active after any required reboot.
 - [Install k0s](https://docs.k0sproject.io/stable/install)
 - Make sure all nodes are running the same version
   - `sudo k0s version`
@@ -90,24 +89,14 @@
 
 # Maintenance
 
-- Create `k0sctl` user and key
-  - Generate a key pair: `ssh-keygen -t ed25519 -f ~/.ssh/k0s_cluster -C "k0s cluster"`
-  - SSH into each node and run:
-    ```bash
-    sudo useradd -m -s /bin/bash k0s && sudo passwd k0s
-    echo "k0s ALL=(ALL) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/k0s
-    sudo chmod 0440 /etc/sudoers.d/k0s
-    ```
-  - Copy the key to all nodes: `ssh-copy-id -i ~/.ssh/k0s_cluster.pub k0s@<node>.local`
+- Ansible provisions the `k0s` account, SSH key and sudo access.
+  [Verify access](../ansible/README.md#verify-hosts) before maintenance.
 
 - Install `k0sctl`
   - `brew install k0sproject/tap/k0sctl`
 
 - Setup `k0sctl`
-  - If the ips have changed you may need to update the config
-    - Ping each node: `ping <node.local`
-    - Collect the IPs and update the config
-      - `address: 10.10.100.1`
+  - Confirm UniFi reservations match [k0sctl.yaml](../k0s-cluster/_cluster/k0sctl.yaml).
   - Update the k0s version in k0sctl.yaml
     - https://github.com/k0sproject/k0s/releases
 

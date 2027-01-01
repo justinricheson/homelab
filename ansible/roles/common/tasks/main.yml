@@ -1,0 +1,107 @@
+---
+- name: Confirm the wired DHCP route matches the reservation
+  ansible.builtin.command: ip -4 route show default dev {{ wired_interface }}
+  register: wired_route
+  check_mode: false
+  changed_when: false
+  failed_when: >-
+    wired_route.rc != 0 or
+    lan_gateway not in wired_route.stdout.split() or
+    ansible_host not in wired_route.stdout.split() or
+    'dhcp' not in wired_route.stdout.split()
+
+- name: Check the running memory controller
+  ansible.builtin.command: cat /sys/fs/cgroup/cgroup.controllers
+  register: controllers
+  check_mode: false
+  changed_when: false
+  failed_when: >-
+    controllers.rc != 0 or
+    ('memory' not in controllers.stdout.split() and inventory_hostname not in groups['raspberry_pi'])
+
+- name: Install host and storage prerequisites
+  ansible.builtin.apt:
+    name: "{{ base_packages + platform_packages }}"
+    state: present
+    auto_install_module_deps: false
+    fail_on_autoremove: true
+  vars:
+    base_packages:
+      - openssh-server
+      - sudo
+      - curl
+      - avahi-daemon
+      - systemd-timesyncd
+      - open-iscsi
+      - nfs-common
+      - cifs-utils
+
+- name: Configure host access
+  ansible.builtin.import_tasks: access.yml
+
+- name: Set persistent hostname
+  ansible.builtin.copy:
+    dest: /etc/hostname
+    content: "{{ inventory_hostname }}\n"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Resolve the local hostname without DNS
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^127\.0\.1\.1\s+'
+    line: "127.0.1.1\t{{ inventory_hostname }}"
+
+- name: Read system timezone
+  ansible.builtin.command: timedatectl show --property=Timezone --value
+  changed_when: false
+  check_mode: false
+  register: current_timezone
+
+- name: Preview timezone change
+  ansible.builtin.debug:
+    msg: "{{ current_timezone.stdout }} → {{ host_timezone }}"
+  when: ansible_check_mode and current_timezone.stdout != host_timezone
+  changed_when: true
+
+- name: Set shared timezone
+  ansible.builtin.command: timedatectl set-timezone {{ host_timezone }}
+  when: not ansible_check_mode and current_timezone.stdout != host_timezone
+  changed_when: true
+
+- name: Enable host services
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop: "{{ ['ssh', 'systemd-timesyncd', 'iscsid', 'avahi-daemon'] + network_services }}"
+
+- name: Enable iSCSI session restoration when targets are configured
+  ansible.builtin.systemd_service:
+    name: open-iscsi
+    enabled: true
+
+- name: Ensure journald drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    mode: '0755'
+  register: journal_directory
+
+- name: Bound journal retention without changing the storage mode
+  ansible.builtin.copy:
+    dest: /etc/systemd/journald.conf.d/60-homelab.conf
+    mode: '0644'
+    content: |
+      [Journal]
+      MaxRetentionSec={{ journal_retention }}
+      SystemMaxUse={{ journal_disk_limit }}
+      RuntimeMaxUse={{ journal_ram_limit }}
+  when: not (ansible_check_mode and journal_directory.changed)
+  register: journal_config
+
+- name: Flag journal changes for the next maintenance reboot
+  ansible.builtin.set_fact:
+    pending_changes: "{{ pending_changes | default([]) + ['journal retention'] }}"
+  when: journal_directory.changed or journal_config.changed

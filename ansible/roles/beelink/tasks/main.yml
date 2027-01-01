@@ -1,0 +1,43 @@
+---
+- name: Confirm networkd owns the expected wired profile
+  ansible.builtin.command: networkctl status {{ wired_interface }} --no-pager
+  register: wired_status
+  check_mode: false
+  changed_when: false
+  failed_when: wired_status.rc != 0 or '/etc/systemd/network/10-eth0.network' not in wired_status.stdout
+
+- name: Keep IPv4 DHCP on the wired interface
+  ansible.builtin.lineinfile:
+    path: /etc/systemd/network/10-eth0.network
+    regexp: '^DHCP='
+    insertafter: '^\[Network\]$'
+    line: DHCP=ipv4
+  register: network_config
+
+- name: Keep the bootstrap resolver alongside DHCP DNS
+  ansible.builtin.lineinfile:
+    path: /etc/systemd/resolved.conf
+    regexp: '^{{ item }}='
+    insertafter: '^\[Resolve\]$'
+    line: "{{ item }}={{ bootstrap_dns }}"
+  loop: [DNS, FallbackDNS]
+  register: resolved_config
+
+- name: Remove quiet boot without discarding other kernel options
+  ansible.builtin.replace:
+    path: /etc/default/grub
+    regexp: '^(GRUB_CMDLINE_LINUX_DEFAULT="[^"]*?)\bquiet\b *'
+    replace: '\1'
+  register: grub_config
+
+- name: Regenerate boot menu after a GRUB change
+  ansible.builtin.command: update-grub
+  when: grub_config.changed
+  changed_when: true
+
+- name: Flag staged Beelink changes
+  ansible.builtin.set_fact:
+    pending_changes: >-
+      {{ pending_changes | default([])
+         + (['wired network'] if network_config.changed or resolved_config.changed else [])
+         + (['GRUB'] if grub_config.changed else []) }}

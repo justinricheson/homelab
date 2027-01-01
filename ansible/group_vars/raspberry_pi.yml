@@ -1,0 +1,5 @@
+---
+wired_interface: eth0
+admin_sudo_file: 010_pi-nopasswd
+platform_packages: [network-manager]
+network_services: [NetworkManager]

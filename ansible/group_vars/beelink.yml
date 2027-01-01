@@ -1,0 +1,5 @@
+---
+wired_interface: enp170s0
+admin_sudo_file: 010_admin-nopasswd
+platform_packages: [avahi-utils, systemd-resolved]
+network_services: [systemd-networkd, systemd-resolved]

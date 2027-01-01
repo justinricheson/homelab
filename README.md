@@ -2,12 +2,15 @@
 
 Docs and Helm charts for setting up homelab.
 
-See [Ansible](ansible/README.md) for host setup and read-only connectivity checks.
+For a fresh host, start with the [Pi](ansible/docs/node-pi.md) or
+[Beelink](ansible/docs/node-beelink.md) guide, then
+[configure it with Ansible](ansible/README.md#fresh-hosts) before
+[installing k0s](docs/k0s.md).
 
 # Install
 
-Run the main installer from the repo root. With no arguments it installs the full
-cluster in dependency order. Named components run in the order you list them,
+Run the main installer from the repo root against an existing k0s cluster.
+With no arguments it installs all components in dependency order. Named components run in the order you list them,
 with one KeePass unlock if needed.
 
 ```bash

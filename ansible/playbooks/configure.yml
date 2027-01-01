@@ -1,0 +1,46 @@
+---
+- name: Configure Debian hosts
+  hosts: homelab
+  gather_facts: false
+  serial: 1
+  any_errors_fatal: true
+  pre_tasks:
+    - name: Bootstrap Python prerequisites before Ansible modules
+      become: true
+      become_flags: -n
+      ansible.builtin.raw: >-
+        if ! command -v python3 >/dev/null 2>&1 ||
+           ! python3 -c 'import apt' >/dev/null 2>&1; then
+          apt-get update &&
+          DEBIAN_FRONTEND=noninteractive apt-get install -y python3 python3-apt &&
+          echo ANSIBLE_BOOTSTRAP_CHANGED;
+        else
+          echo ANSIBLE_BOOTSTRAP_OK;
+        fi
+      changed_when: "'ANSIBLE_BOOTSTRAP_CHANGED' in bootstrap_python.stdout"
+      register: bootstrap_python
+      when: not ansible_check_mode
+
+    - name: Require a single host for a live run
+      tags: always
+      ansible.builtin.assert:
+        that: ansible_check_mode or ansible_play_hosts_all | length == 1
+        fail_msg: Use --check to preview all hosts or --limit pi2 to apply to one.
+        quiet: true
+
+  roles:
+    - preflight
+    - role: common
+      become: true
+    - role: raspberry_pi
+      become: true
+      when: inventory_hostname in groups['raspberry_pi']
+    - role: beelink
+      become: true
+      when: inventory_hostname in groups['beelink']
+
+  post_tasks:
+    - name: Report pending activation
+      ansible.builtin.debug:
+        msg: "Schedule maintenance to activate: {{ pending_changes | unique | join(', ') }}"
+      when: pending_changes | default([]) | length > 0

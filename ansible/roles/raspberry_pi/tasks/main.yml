@@ -1,0 +1,60 @@
+---
+- name: Identify the active wired profile
+  ansible.builtin.command: nmcli -g GENERAL.CON-UUID device show {{ wired_interface }}
+  register: wired_profile
+  changed_when: false
+  check_mode: false
+
+- name: Read saved IPv4 settings
+  ansible.builtin.command: nmcli -g ipv4.method,ipv4.dns,ipv4.ignore-auto-dns connection show uuid {{ wired_profile.stdout }}
+  register: wired_ipv4
+  check_mode: false
+  changed_when: false
+  failed_when: wired_ipv4.rc != 0 or wired_ipv4.stdout_lines[0] != 'auto'
+
+- name: Preview saved DNS change
+  ansible.builtin.debug:
+    msg: "Use {{ bootstrap_dns }} instead of DHCP DNS on {{ wired_interface }}"
+  when: ansible_check_mode and wired_ipv4.stdout_lines != ['auto', bootstrap_dns, 'yes']
+  changed_when: true
+
+- name: Stage bootstrap DNS without cycling the active link
+  ansible.builtin.command: >-
+    nmcli connection modify uuid {{ wired_profile.stdout }}
+    ipv4.dns {{ bootstrap_dns }} ipv4.ignore-auto-dns yes
+  when:
+    - wired_ipv4.stdout_lines != ['auto', bootstrap_dns, 'yes']
+    - not ansible_check_mode
+  changed_when: true
+
+- name: Read Pi boot arguments
+  ansible.builtin.slurp:
+    src: /boot/firmware/cmdline.txt
+  register: pi_cmdline
+  no_log: true
+
+- name: Require a single nonempty kernel command line
+  ansible.builtin.assert:
+    that:
+      - (pi_cmdline.content | b64decode).rstrip().splitlines() | length == 1
+      - (pi_cmdline.content | b64decode | trim) is not match('^#')
+    quiet: true
+
+- name: Enable memory cgroups, preserving other boot arguments
+  ansible.builtin.lineinfile:
+    path: /boot/firmware/cmdline.txt
+    regexp: '^\s*\S.*$'
+    line: "{{ (pi_cmdline.content | b64decode | trim) ~ ' ' ~ (missing_flags | join(' ')) }}"
+  vars:
+    missing_flags: "{{ ['cgroup_memory=1', 'cgroup_enable=memory'] | reject('in', (pi_cmdline.content | b64decode).split()) | list }}"
+  when: missing_flags | length > 0
+  register: boot_config
+  diff: false
+  no_log: true
+
+- name: Flag staged Pi changes
+  ansible.builtin.set_fact:
+    pending_changes: >-
+      {{ pending_changes | default([])
+         + (['wired DNS'] if wired_ipv4.stdout_lines != ['auto', bootstrap_dns, 'yes'] else [])
+         + (['memory cgroups'] if boot_config.changed or 'memory' not in controllers.stdout.split() else []) }}
