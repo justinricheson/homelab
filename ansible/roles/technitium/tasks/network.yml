@@ -1,0 +1,12 @@
+---
+- name: Identify the wired LAN
+  ansible.builtin.setup:
+    gather_subset: ['!all', '!min', network]
+    filter: "ansible_{{ wired_interface }}"
+
+- name: Require the reserved address on ARM64
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.architecture == 'aarch64'
+      - ansible_facts[wired_interface].ipv4.address == ansible_host
+    quiet: true

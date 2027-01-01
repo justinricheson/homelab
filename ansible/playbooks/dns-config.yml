@@ -1,0 +1,14 @@
+---
+- name: Reconcile native Technitium configuration
+  hosts: dns_servers
+  gather_facts: false
+  order: reverse_sorted
+  serial: 1
+  any_errors_fatal: true
+  roles:
+    - preflight
+  tasks:
+    - name: Configure the local resolver
+      ansible.builtin.include_role:
+        name: technitium
+        tasks_from: configure

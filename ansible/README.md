@@ -8,7 +8,7 @@ Run commands from the repository root on the control node.
 | --- | --- | --- |
 | Host access and configuration | Verify access, reconcile hosts, prepare a new node after manual OS setup | [Host lifecycle](docs/host-lifecycle.md) |
 | Host maintenance | Rolling package updates and reboots, with cluster health checks | [Host lifecycle](docs/host-lifecycle.md) |
-| Native DNS | Install Technitium, check releases and update the private ASP.NET Core runtime | [DNS lifecycle](docs/dns-lifecycle.md) |
+| Native DNS | Install and update Technitium, configure resolvers and manage home records | [DNS lifecycle](docs/dns-lifecycle.md) |
 | k0s lifecycle | Controller encryption, bootstrap or join, backup, upgrade, restore, kubeconfig retrieval and renewal | [k0s lifecycle](docs/k0s-lifecycle.md) |
 
 ## Before running workflows

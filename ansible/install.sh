@@ -9,7 +9,7 @@ if [[ ! -x .venv/bin/ansible-playbook ]]; then
 fi
 
 source ../k0s-cluster/cluster-params.sh
-export IP_GATEWAY IP_DNS IP_PROXY DOMAIN_HOME TIMEZONE
+export IP_GATEWAY IP_DNS IP_PROXY IP_MQTT IP_SYNCTHING DOMAIN_HOME TIMEZONE
 export ANSIBLE_CONFIG="$PWD/ansible.cfg"
 
 # Ansible detaches workers from /dev/tty. Keep the terminal path, never the password.
