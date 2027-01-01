@@ -1,11 +1,9 @@
 # Setup K0s
 
-- Complete [Ansible host setup](../ansible/README.md#fresh-hosts) first.
+- Complete [Ansible host setup](../README.md#fresh-hosts) first.
   Verify the `memory` controller is active after any required reboot.
 - [Install k0s](https://docs.k0sproject.io/stable/install)
-- Make sure all nodes are running the same version
-  - `sudo k0s version`
-  - If not, see the [Maintenance](#Maintenance) section
+- Run `sudo k0s version` on each node and confirm the versions match.
 
 # Controller
 
@@ -27,7 +25,7 @@
 
 - Generate Kubeconfig
   - `sudo k0s kubeconfig admin`
-  - Change the ip address in this file to <controller>.local (in case ip changes)
+  - Set the API server hostname to `<controller>.local`.
 
 - Setup secret encryption (controller only)
   - Store a random 32-character ASCII key in the KeePassXC `Root > Justin > Homelab > K0s Creds` entry notes as `k0s secrets kubernetes-encryption-key: <key>`.
@@ -89,28 +87,25 @@
 
 # Maintenance
 
-- Ansible provisions the `k0s` account, SSH key and sudo access.
-  [Verify access](../ansible/README.md#verify-hosts) before maintenance.
+- [Verify access](../README.md#verify-hosts) before maintenance.
 
 - Install `k0sctl`
   - `brew install k0sproject/tap/k0sctl`
 
 - Setup `k0sctl`
-  - Confirm UniFi reservations match [k0sctl.yaml](../k0s-cluster/_cluster/k0sctl.yaml).
+  - Confirm UniFi reservations match [k0sctl.yaml](../../k0s-cluster/_cluster/k0sctl.yaml).
   - Update the k0s version in k0sctl.yaml
     - https://github.com/k0sproject/k0s/releases
 
 - Unlock KeePassXC to load the `k0s_cluster` key into the SSH agent before running `k0sctl`.
 
-- Patch the host operating systems, one node at a time (workers before controller):
-  - `./k0s-cluster/_cluster/scripts/patch-hosts.sh`
-  - Pass a hostname such as `pi2` to patch only that host.
+- [Patch host operating systems with Ansible](../README.md#rolling-os-maintenance).
 
 - Backup
   - `k0sctl backup --config ~/<path-to-workspace>/_cluster/k0sctl.yaml`
 
 - Upgrade
-  - `./k0s-cluster/_cluster/scripts/upgrade-cluster.sh` runs the backup above and then `k0sctl apply`.
+  - `./k0s-cluster/_cluster/scripts/upgrade-cluster.sh`
   - To run the apply manually: `k0sctl apply --config ~/<path-to-workspace>/_cluster/k0sctl.yaml`
 
 - Rotate Certificate

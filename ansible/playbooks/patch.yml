@@ -1,0 +1,10 @@
+---
+- name: Roll Debian maintenance through workers, then the sole controller
+  hosts: bl1:pi2:pi1
+  order: inventory
+  serial: 1
+  any_errors_fatal: true
+  gather_facts: false
+  roles:
+    - preflight
+    - maintenance

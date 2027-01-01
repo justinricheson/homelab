@@ -9,6 +9,7 @@ defaultSettings:
   allowRecurringJobWhileVolumeDetached: true
   concurrentAutomaticEngineUpgradePerNodeLimit: 1
   nodeDrainPolicy: allow-if-replica-is-stopped
+  orphanResourceAutoDeletion: "instance" # Runtime instances only; retain replica data.
 
 persistence:
   defaultClassReplicaCount: 2

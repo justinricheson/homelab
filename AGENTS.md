@@ -1,5 +1,10 @@
 # Repository guidance
 
+## Documentation
+
+- Write concise, ordered steps for setup, maintenance, verification and recovery. Omit symptom-specific troubleshooting advice.
+- Document what the operator needs to do, decide or verify. Keep behavior summaries generic. Link to code instead of listing automated tasks, checks or defaults.
+
 ## Kubernetes upgrades (`k0s-cluster`)
 
 - Use `k0s-cluster/install.sh` to determine component order. For a single-component upgrade, update that component's files and run `./k0s-cluster/install.sh <component>`. Component scripts are sourced by the main installer. Avoid direct `helm upgrade` commands and unnecessary full cluster installs.

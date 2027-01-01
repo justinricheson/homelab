@@ -1,0 +1,31 @@
+---
+- name: Check boot ID, services, clock, DHCP, DNS and journal configuration
+  become: true
+  ansible.builtin.shell: |
+    set -euo pipefail
+    cat /proc/sys/kernel/random/boot_id
+    systemctl is-system-running --quiet
+    for unit in ssh iscsid systemd-timesyncd systemd-journald avahi-daemon {{ network_services | join(' ') }} {{ 'k0scontroller' if inventory_hostname == 'pi1' else 'k0sworker' }}; do
+      systemctl is-active --quiet "$unit" || { echo "$unit inactive" >&2; exit 1; }
+    done
+    test "$(timedatectl show -p NTPSynchronized --value)" = yes
+    ip -4 route show default dev {{ wired_interface | quote }} |
+      grep -F 'via {{ lan_gateway }} ' | grep -F 'proto dhcp ' | grep -F 'src {{ ansible_host }} ' >/dev/null
+    getent ahostsv4 example.org >/dev/null
+    config=$(systemd-analyze cat-config systemd/journald.conf)
+    for setting in MaxRetentionSec={{ journal_retention }} SystemMaxUse={{ journal_disk_limit }} RuntimeMaxUse={{ journal_ram_limit }}; do
+      test "$(grep "^${setting%=*}=" <<< "$config" | tail -1)" = "$setting"
+    done
+    started=$(systemctl show systemd-journald -p ExecMainStartTimestamp --value)
+    if (( $(date -d "$started" +%s) < $(stat -c %Y /etc/systemd/journald.conf.d/60-homelab.conf) )); then
+      echo 'journal limits pending'
+    fi
+    if test -e /run/reboot-required; then echo 'reboot required'; fi
+  args:
+    executable: /bin/bash
+  check_mode: false
+  changed_when: false
+  register: host_health
+  retries: "{{ 60 if previous_boot is defined else 0 }}"
+  delay: 5
+  until: host_health.rc == 0

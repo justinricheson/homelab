@@ -12,8 +12,7 @@
 
 ## First wired connection
 
-Ansible checks for an active networkd profile before managing it. From the
-local console, confirm the Ethernet device with `ip link`. Create
+At the local console, confirm the Ethernet device with `ip link`. Create
 `/etc/systemd/network/10-eth0.network`:
 
 ```ini

@@ -1,0 +1,58 @@
+---
+- name: Drain, patch and recover
+  block:
+    - name: Drain workloads, respecting disruption budgets
+      delegate_to: localhost
+      ansible.builtin.command: >-
+        kubectl --context {{ kube_context.stdout | quote }} drain {{ inventory_hostname }}
+        --ignore-daemonsets --delete-emptydir-data --force --grace-period=120 --timeout=10m
+      changed_when: true
+
+    - name: Wait for DNS after eviction before taking the host offline
+      ansible.builtin.include_tasks: cluster.yml
+      vars:
+        phase: drained
+
+    - name: Upgrade Debian packages and remove unused dependencies
+      become: true
+      ansible.builtin.apt:
+        upgrade: dist
+        autoremove: true
+        force_apt_get: true
+        auto_install_module_deps: false
+        lock_timeout: 120
+      when: package_changes | length > 0
+
+    - name: Reboot and wait for SSH
+      become: true
+      ansible.builtin.reboot:
+        reboot_timeout: 900
+        connect_timeout: 10
+
+    - name: Verify host recovery
+      ansible.builtin.include_tasks: host.yml
+
+    - name: Require a new boot with journal limits active and no pending reboot
+      ansible.builtin.assert:
+        that:
+          - host_health.stdout_lines[0] != previous_boot
+          - host_health.stdout_lines | length == 1
+
+    - name: Wait for the API, Ready condition and new kubelet boot ID
+      ansible.builtin.include_tasks: cluster.yml
+      vars:
+        phase: returning
+
+    - name: Uncordon the recovered node
+      delegate_to: localhost
+      ansible.builtin.command: kubectl --context {{ kube_context.stdout | quote }} uncordon {{ inventory_hostname }}
+      changed_when: true
+
+    - name: Wait for healthy workloads, storage and DNS before proceeding
+      ansible.builtin.include_tasks: cluster.yml
+      vars:
+        phase: after
+  rescue:
+    - name: Stop maintenance for inspection
+      ansible.builtin.fail:
+        msg: "Inspect {{ inventory_hostname }} before resuming. Check cordon status and follow ansible/README.md#recovery."

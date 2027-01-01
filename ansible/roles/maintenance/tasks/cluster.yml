@@ -1,0 +1,20 @@
+---
+- name: "Check Kubernetes and DNS ({{ phase }})"
+  delegate_to: localhost
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ role_path }}/files/health.py"
+      - "{{ kube_context.stdout }}"
+      - "{{ phase }}"
+      - "{{ inventory_hostname }}"
+      - "{{ host_health.stdout_lines[0] }}"
+      - "{{ dict(nodes | map(attribute='hostname') | zip(nodes | map(attribute='ssh.address'))) | to_json }}"
+  vars:
+    nodes: "{{ k0sctl_config.spec.hosts }}"
+  register: cluster_health
+  changed_when: false
+  check_mode: false
+  retries: "{{ 0 if phase == 'before' else 90 }}"
+  delay: 10
+  until: cluster_health.rc == 0

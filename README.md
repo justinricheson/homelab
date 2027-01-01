@@ -5,7 +5,9 @@ Docs and Helm charts for setting up homelab.
 For a fresh host, start with the [Pi](ansible/docs/node-pi.md) or
 [Beelink](ansible/docs/node-beelink.md) guide, then
 [configure it with Ansible](ansible/README.md#fresh-hosts) before
-[installing k0s](docs/k0s.md).
+[installing k0s](ansible/docs/k0s.md).
+
+Use [rolling OS maintenance](ansible/README.md#rolling-os-maintenance) to patch hosts.
 
 # Install
 

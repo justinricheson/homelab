@@ -1,9 +1,5 @@
 # Ansible host management
 
-`playbooks/verify.yml` checks SSH access, Python, hostname, architecture and
-passwordless sudo on pi1, pi2 and bl1. It connects by IP and makes no host
-configuration changes. It works without Kubernetes or internal DNS.
-
 ## Setup
 
 On the **control node** (the machine running Ansible), load the `k0s_cluster`
@@ -36,6 +32,8 @@ Both methods recover the same public key. Existing hosts already trust it.
 
 ## Verify hosts
 
+Verify access by IP without changing host configuration.
+
 ```bash
 ./ansible/install.sh playbooks/verify.yml                     # All hosts
 ./ansible/install.sh playbooks/verify.yml --limit pi2         # One host
@@ -46,43 +44,51 @@ Expect `changed=0`, `unreachable=0` and `failed=0` for each host.
 
 ## Configure hosts
 
-`configure.yml` requires SSH keys for `admin` and locks its local password,
-including console password login. It tests fresh key logins and passwordless
-sudo for `k0s` and `admin` before and after changing access. Keep an existing
-session open during the first apply. KeePass `user-01` stays separate.
+Keep an SSH session open during the first apply. Afterward, `admin` requires
+an SSH key. Password login is disabled, including at the console.
 
-Preview all hosts, then apply to **one host at a time** (pi2, bl1, pi1):
+Preview all hosts, then apply to **one host at a time** (bl1 → pi2 → pi1):
 
 ```bash
 ./ansible/install.sh playbooks/configure.yml --check
-./ansible/install.sh playbooks/configure.yml --limit pi2
-./ansible/install.sh playbooks/verify.yml --limit pi2
-./ansible/install.sh playbooks/configure.yml --check --limit pi2
+./ansible/install.sh playbooks/configure.yml --limit bl1
+./ansible/install.sh playbooks/verify.yml --limit bl1
+./ansible/install.sh playbooks/configure.yml --check --limit bl1
 ```
 
-Check node readiness, workloads and Longhorn health before moving on. The
-second preview should report no changes. This playbook does not upgrade
-packages, reboot, cycle active links or install k0s.
+Confirm the cluster is healthy and the second preview reports no changes
+before moving on. Schedule any required reboot for a maintenance window.
 
-- **Common:** admin and k0s accounts, cluster SSH key, sudo, hostname, time,
-  SSH, mDNS, iSCSI, NFS and CIFS. Journal limits: 30 days, 512 MiB on disk,
-  128 MiB in RAM. Existing storage mode is preserved.
-- **Pis:** active NetworkManager wired profile, DHCP with bootstrap DNS,
-  and memory cgroups in `/boot/firmware/cmdline.txt`.
-- **Beelink:** networkd wired DHCP, resolved bootstrap DNS alongside DHCP
-  and verbose GRUB boot.
+## Rolling OS maintenance
 
-Use a maintenance window for pending network, journal or boot changes.
-After reboot, verify DNS, time sync and the `memory` controller in
-`/sys/fs/cgroup/cgroup.controllers`.
+Run from the repo root with `kubectl` pointed at the homelab and `dig` installed.
+Use a maintenance window. Draining deletes `emptyDir` data and can evict
+unmanaged pods. Single replicas (including DNS) can briefly go offline.
+The Kubernetes API is unavailable while pi1 reboots.
+
+```bash
+./ansible/install.sh playbooks/patch.yml --check     # Preview using cached APT indexes
+./ansible/install.sh playbooks/patch.yml --limit bl1 # Service one host
+./ansible/install.sh playbooks/patch.yml             # bl1 → pi2 → pi1
+```
+
+Maintenance stops if a health check fails. Add `-e force_reboot=true` to
+reboot even when no updates are pending. Run k0s upgrades separately.
+
+### Recovery
+
+1. Confirm the affected host is healthy and Ready: `kubectl get nodes`.
+2. If still cordoned, run `kubectl uncordon <host>`.
+3. Wait for workloads and Longhorn volumes to recover.
+4. Preview: `./ansible/install.sh playbooks/patch.yml --check`.
+5. Resume with the unfinished hosts, e.g. `./ansible/install.sh playbooks/patch.yml --limit pi2,pi1`.
 
 ## Fresh hosts
 
 1. Follow the [Pi](docs/node-pi.md) or [Beelink](docs/node-beelink.md)
    guide through first boot and wired DHCP.
 2. Verify the SSH host key fingerprint at the console before trusting the
-   host's IP on the control node. `configure.yml` installs Python and
-   `python3-apt` if missing. OS upgrades are handled separately by maintenance.
+   host's IP on the control node.
 3. Install `~/.ssh/k0s_cluster.pub` for `admin` during imaging. If the fresh
    host accepts password login instead, run this from the control node
    (pi2 shown). Verify the fingerprint before accepting the first connection.
@@ -104,13 +110,11 @@ After reboot, verify DNS, time sync and the `memory` controller in
    ```
 
 5. [Verify access](#verify-hosts) as the default `k0s` user. Reboot if needed
-   to activate staged settings, then continue with [k0s setup](../docs/k0s.md).
+   to activate staged settings, then continue with [k0s setup](docs/k0s.md).
 
 ## Configuration
 
-- `inventory.yml` defines groups. `group_vars/homelab.yml` reads SSH settings
-  by hostname from `k0s-cluster/_cluster/k0sctl.yaml`. Keep IPs there only.
-- `install.sh` loads the gateway, home domain and timezone from
-  `k0s-cluster/cluster-params.sh`.
-- Verification uses the SSH agent only. The optional `--with-dns-secrets`
-  flag loads DNS credentials through `common/secrets.sh` and `common/keepass.env`.
+- Manage host groups in [inventory.yml](inventory.yml).
+- Keep host IPs and SSH settings in [k0sctl.yaml](../k0s-cluster/_cluster/k0sctl.yaml).
+- Edit shared settings in [cluster-params.sh](../k0s-cluster/cluster-params.sh).
+- Use `--with-dns-secrets` before the playbook name for DNS credentials.

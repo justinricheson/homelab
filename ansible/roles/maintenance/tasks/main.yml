@@ -1,0 +1,49 @@
+---
+- name: Identify the control node's Kubernetes context
+  delegate_to: localhost
+  ansible.builtin.command: kubectl config current-context
+  register: kube_context
+  check_mode: false
+  changed_when: false
+
+- name: Check host health before maintenance
+  ansible.builtin.include_tasks: host.yml
+
+- name: Check cluster health and match the SSH and Kubernetes boot IDs
+  ansible.builtin.include_tasks: cluster.yml
+  vars:
+    phase: before
+
+- name: Refresh package indexes before deciding whether to drain
+  become: true
+  ansible.builtin.command: apt-get -o APT::Update::Error-Mode=any update
+  when: not ansible_check_mode
+  changed_when: false
+
+- name: Simulate the upgrade and removal of unused dependencies
+  become: true
+  ansible.builtin.command: apt-get --simulate --autoremove dist-upgrade
+  environment:
+    LC_ALL: C
+  check_mode: false
+  changed_when: false
+  register: simulation
+
+- name: Determine maintenance required
+  ansible.builtin.set_fact:
+    package_changes: "{{ simulation.stdout_lines | select('match', '^(Inst|Remv|Conf) ') | list }}"
+    previous_boot: "{{ host_health.stdout_lines[0] }}"
+
+- name: Report maintenance plan
+  ansible.builtin.debug:
+    msg:
+      context: "{{ kube_context.stdout }}"
+      packages: "{{ package_changes | map('split') | map(attribute=1) | unique }}"
+      pending: "{{ host_health.stdout_lines[1:] }}"
+      forced: "{{ force_reboot | bool }}"
+
+- name: Service one node and wait for recovery
+  ansible.builtin.include_tasks: roll.yml
+  when:
+    - not ansible_check_mode
+    - package_changes | length > 0 or host_health.stdout_lines | length > 1 or force_reboot | bool

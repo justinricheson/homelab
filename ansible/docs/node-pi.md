@@ -23,4 +23,3 @@
 
 4. Use `sudo raspi-config` for the WLAN country and any local autologin settings.
 5. Continue with [Ansible fresh-host setup](../README.md#fresh-hosts).
-   If Ansible stages memory cgroup flags, reboot before installing k0s.

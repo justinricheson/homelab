@@ -9,7 +9,7 @@ if [[ ! -x .venv/bin/ansible-playbook ]]; then
 fi
 
 source ../k0s-cluster/cluster-params.sh
-export IP_GATEWAY DOMAIN_HOME TIMEZONE
+export IP_GATEWAY IP_DNS IP_PROXY DOMAIN_HOME TIMEZONE
 export ANSIBLE_CONFIG="$PWD/ansible.cfg"
 
 # Secret-consuming plays opt in explicitly. Never export the full notes.
