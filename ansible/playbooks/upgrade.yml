@@ -1,0 +1,55 @@
+---
+- name: Upgrade k0s from the control node
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    cluster_dir: "{{ playbook_dir | dirname }}"
+    config: "{{ cluster_dir }}/k0sctl.yaml"
+
+  tasks:
+    - name: Preview changes without creating a backup
+      ansible.builtin.command:
+        argv: [k0sctl, apply, --config, "{{ config }}", --dry-run]
+      check_mode: false
+      changed_when: false
+      register: preview
+      when: ansible_check_mode
+
+    - name: Show the k0sctl preview
+      ansible.builtin.debug:
+        msg: "{{ (preview.stdout_lines + preview.stderr_lines) | select('match', '^dry-run:') | list }}"
+      when: ansible_check_mode
+
+    - name: Back up and apply the pinned cluster configuration
+      when: not ansible_check_mode
+      block:
+        - name: Set the backup path
+          ansible.builtin.set_fact:
+            backup_path: "{{ cluster_dir }}/k0s_backup_{{ now(fmt='%Y%m%d-%H%M%S') }}.tar.gz"
+
+        - name: Save a private k0s backup
+          ansible.builtin.shell: |
+            umask 077
+            test ! -e "$BACKUP" && test ! -L "$BACKUP" || exit 1
+            exec k0sctl backup --config "$CONFIG" --output "$BACKUP"
+          environment:
+            CONFIG: "{{ config }}"
+            BACKUP: "{{ backup_path }}"
+          changed_when: true
+
+        - name: Require a nonempty private backup
+          ansible.builtin.stat:
+            path: "{{ backup_path }}"
+            get_checksum: false
+            get_mime: false
+          register: backup
+          failed_when: >-
+            not backup.stat.isreg | default(false) or
+            backup.stat.size == 0 or backup.stat.mode != '0600'
+
+        - name: Apply the pinned k0s configuration
+          ansible.builtin.command:
+            argv: [k0sctl, apply, --config, "{{ config }}"]
+          when: backup is succeeded and backup.stat.isreg
+          changed_when: true

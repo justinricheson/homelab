@@ -1,0 +1,13 @@
+---
+provider_path: "{{ k0sctl_config.spec.k0s.config.spec.api.extraArgs['encryption-provider-config'] }}"
+provider_config:
+  apiVersion: apiserver.config.k8s.io/v1
+  kind: EncryptionConfiguration
+  resources:
+    - resources: [secrets]
+      providers:
+        - secretbox:
+            keys:
+              - name: homelab-key-1
+                secret: "{{ lookup('ansible.builtin.env', 'K0S_ENCRYPTION_KEY') | b64encode }}"
+        - identity: {}

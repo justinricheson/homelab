@@ -115,6 +115,7 @@ reboot even when no updates are pending. Run k0s upgrades separately.
 ## Configuration
 
 - Manage host groups in [inventory.yml](inventory.yml).
-- Keep host IPs and SSH settings in [k0sctl.yaml](../k0s-cluster/_cluster/k0sctl.yaml).
+- Keep host IPs and SSH settings in [k0sctl.yaml](k0sctl.yaml). Match each
+  `k0sctl_index` in the inventory to its zero-based position in `spec.hosts`.
 - Edit shared settings in [cluster-params.sh](../k0s-cluster/cluster-params.sh).
 - Use `--with-dns-secrets` before the playbook name for DNS credentials.

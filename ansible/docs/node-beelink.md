@@ -32,5 +32,5 @@ sudo reboot
 ```
 
 Check `networkctl status enp170s0` for the profile above and the
-    [reserved address](../../k0s-cluster/_cluster/k0sctl.yaml). Confirm external
-    DNS works for package downloads, then follow [Ansible fresh-host setup](../README.md#fresh-hosts).
+[reserved address](../k0sctl.yaml). Confirm external DNS works for package
+downloads, then follow [Ansible fresh-host setup](../README.md#fresh-hosts).

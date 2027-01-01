@@ -1,7 +1,8 @@
 ---
 # Read the local inventory file, never the running cluster.
-k0sctl_config: "{{ lookup('ansible.builtin.file', inventory_dir ~ '/../k0s-cluster/_cluster/k0sctl.yaml') | from_yaml }}"
-node_ssh: "{{ (k0sctl_config.spec.hosts | selectattr('hostname', 'equalto', inventory_hostname) | first).ssh }}"
+k0sctl_config: "{{ lookup('ansible.builtin.file', inventory_dir ~ '/k0sctl.yaml') | from_yaml }}"
+k0sctl_host: "{{ k0sctl_config.spec.hosts[k0sctl_index] }}"
+node_ssh: "{{ k0sctl_host.ssh }}"
 ansible_host: "{{ node_ssh.address }}"
 ansible_user: "{{ node_ssh.user }}"
 ansible_port: "{{ node_ssh.port }}"

@@ -1,0 +1,14 @@
+---
+- name: Prepare the k0s controller before bootstrap or restore
+  hosts: homelab
+  gather_facts: false
+  any_errors_fatal: true
+  pre_tasks:
+    - name: Select controllers from the k0sctl inventory
+      ansible.builtin.meta: end_host
+      when: k0sctl_host.role not in ['controller', 'controller+worker']
+
+  roles:
+    - preflight
+    - role: k0s_controller
+      become: true

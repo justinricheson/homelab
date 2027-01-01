@@ -4,7 +4,7 @@
    Set the inventory hostname (`pi1` or `pi2`), create `admin` (UID/GID 1000),
    enable SSH and install the existing `k0s_cluster.pub` key.
 2. Connect Ethernet. Confirm NetworkManager uses DHCP on `eth0` and UniFi
-    assigns the [reserved address](../../k0s-cluster/_cluster/k0sctl.yaml).
+    assigns the [reserved address](../k0sctl.yaml).
 3. Boot from the SD card. Confirm the target with `lsblk` before cloning:
    **the clone overwrites the target NVMe**.
 

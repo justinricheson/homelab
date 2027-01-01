@@ -9,9 +9,9 @@
       - "{{ phase }}"
       - "{{ inventory_hostname }}"
       - "{{ host_health.stdout_lines[0] }}"
-      - "{{ dict(nodes | map(attribute='hostname') | zip(nodes | map(attribute='ssh.address'))) | to_json }}"
+      - "{{ dict(nodes | zip(nodes | map('extract', hostvars, 'ansible_host'))) | to_json }}"
   vars:
-    nodes: "{{ k0sctl_config.spec.hosts }}"
+    nodes: "{{ groups['homelab'] }}"
   register: cluster_health
   changed_when: false
   check_mode: false

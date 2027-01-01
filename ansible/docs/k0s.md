@@ -1,112 +1,61 @@
-# Setup K0s
+# k0s
 
-- Complete [Ansible host setup](../README.md#fresh-hosts) first.
-  Verify the `memory` controller is active after any required reboot.
-- [Install k0s](https://docs.k0sproject.io/stable/install)
-- Run `sudo k0s version` on each node and confirm the versions match.
+Run from the repository root on the control node. Install `k0sctl`
+(`brew install k0sproject/tap/k0sctl` on macOS).
 
-# Controller
+## Bootstrap or restore
 
-- Install controller
-  - `sudo k0s install controller --enable-worker --no-taints`
-  - `sudo k0s start`
+1. Complete [host setup](../README.md#fresh-hosts) on each node.
+   Confirm [k0sctl.yaml](../k0sctl.yaml) matches the target hosts.
+2. Unlock KeePassXC and load the cluster SSH key. For an existing cluster or
+   backup, use the original `kubernetes-encryption-key` from the Homelab notes.
+   For a new cluster only, save a random 32-character ASCII key in the notes
+   as `k0s secrets kubernetes-encryption-key: <key>`.
+3. Prepare the controller before starting k0s:
 
-- Config
-  - `sudo nano /etc/k0s/k0s.yaml`
-    ```yaml
-    spec:
-      api:
-        sans:
-        - <controller>.local # Only include on controller
-      telemetry:
-        enabled: false
-    ```
-  - `sudo k0s stop & sudo k0s start`
+   ```bash
+   ./ansible/install.sh --with-k0s-secrets playbooks/k0s.yml --check
+   ./ansible/install.sh --with-k0s-secrets playbooks/k0s.yml
+   ```
 
-- Generate Kubeconfig
-  - `sudo k0s kubeconfig admin`
-  - Set the API server hostname to `<controller>.local`.
+4. On fresh hosts, choose **one**:
 
-- Setup secret encryption (controller only)
-  - Store a random 32-character ASCII key in the KeePassXC `Root > Justin > Homelab > K0s Creds` entry notes as `k0s secrets kubernetes-encryption-key: <key>`.
-    - `openssl rand -hex 16 | pbcopy`
-  - Copy the key value from KeePassXC and base64-encode it:
-    - `pbpaste | base64 | pbcopy`
-  - Create and edit the encryption configuration:
-    - `sudo install -d -m 0755 /etc/k0s`
-    - `sudo install -m 0600 /dev/null /etc/k0s/encryption-provider.yaml`
-    - `sudo nano /etc/k0s/encryption-provider.yaml`
-    - Enter this configuration, replacing `<base64-encoded-key>` with the encoded key:
-      ```yaml
-      apiVersion: apiserver.config.k8s.io/v1
-      kind: EncryptionConfiguration
-      resources:
-      - resources:
-        - secrets
-        providers:
-        - secretbox:
-            keys:
-            - name: homelab-key-1
-              secret: <base64-encoded-key>
-        - identity: {}
-      ```
-    - `sudo chown kube-apiserver /etc/k0s/encryption-provider.yaml`
-    - `sudo nano /etc/k0s/k0s.yaml`
-    - Add the API server argument under the existing `spec` section:
-      ```yaml
-      api:
-        extraArgs:
-          encryption-provider-config: /etc/k0s/encryption-provider.yaml
-      ```
-    - Restart k0s to apply the config:
-      - `sudo k0s stop`
-      - `sudo k0s start`
+   ```bash
+   # New cluster
+   k0sctl apply --config ansible/k0sctl.yaml
 
-# Workers
+   # Restore a backup at the original API address
+   k0sctl apply --config ansible/k0sctl.yaml --restore-from /path/to/backup.tar.gz
+   ```
 
-- Install worker
-  - `ssh <controller>.local`
-  - `sudo k0s token create --role=worker --expiry=100h`
-  - `ssh <worker>.local`
-  - `sudo mkdir /etc/k0s`
-  - `sudo touch /etc/k0s/token-file` Copy the token here
-  - `sudo chown root:root /etc/k0s/token-file`
-  - `sudo chmod 644 /etc/k0s/token-file`
-  - `sudo k0s install worker --token-file /etc/k0s/token-file`
-  - `sudo k0s start`
-  - `sudo k0s status`
+5. Retrieve the kubeconfig and verify the cluster:
 
-- Config
-  - `sudo nano /etc/k0s/k0s.yaml`
-    ```yaml
-    spec:
-      telemetry:
-        enabled: false
-    ```
-  - `sudo k0s stop & sudo k0s start`
+   ```bash
+   umask 077
+   mkdir -p ~/.kube
+   export KUBECONFIG="$HOME/.kube/homelab"
+   k0sctl kubeconfig --config ansible/k0sctl.yaml > "$KUBECONFIG"
+   kubectl get --raw=/readyz
+   kubectl get nodes
+   ```
 
-# Maintenance
+6. Confirm the API returns `ok` and all nodes are `Ready`.
+
+## Maintenance
 
 - [Verify access](../README.md#verify-hosts) before maintenance.
-
-- Install `k0sctl`
-  - `brew install k0sproject/tap/k0sctl`
-
-- Setup `k0sctl`
-  - Confirm UniFi reservations match [k0sctl.yaml](../../k0s-cluster/_cluster/k0sctl.yaml).
-  - Update the k0s version in k0sctl.yaml
-    - https://github.com/k0sproject/k0s/releases
 
 - Unlock KeePassXC to load the `k0s_cluster` key into the SSH agent before running `k0sctl`.
 
 - [Patch host operating systems with Ansible](../README.md#rolling-os-maintenance).
 
 - Backup
-  - `k0sctl backup --config ~/<path-to-workspace>/_cluster/k0sctl.yaml`
+  - `k0sctl backup --config ansible/k0sctl.yaml --output "ansible/k0s_backup_$(date +%Y%m%d-%H%M%S).tar.gz"`
 
 - Upgrade
-  - `./k0s-cluster/_cluster/scripts/upgrade-cluster.sh`
-  - To run the apply manually: `k0sctl apply --config ~/<path-to-workspace>/_cluster/k0sctl.yaml`
+  - Pin the [release](https://github.com/k0sproject/k0s/releases) in [k0sctl.yaml](../k0sctl.yaml).
+  - Preview: `./ansible/install.sh playbooks/upgrade.yml --check`
+  - Back up and apply: `./ansible/install.sh playbooks/upgrade.yml`
 
 - Rotate Certificate
   - K0s client certificates are [valid for 1 year](https://docs.k0sproject.io/v1.34.4+k0s.0/user-management/)
@@ -119,6 +68,7 @@
     ```
   - Copy the new config
     ```bash
-    scp -i ~/.ssh/k0s_cluster admin@pi1.local:config ~/.kube/config
-    chmod 600 ~/.kube/config
+    scp -i ~/.ssh/k0s_cluster.pub admin@pi1.local:config ~/.kube/homelab
+    chmod 600 ~/.kube/homelab
+    export KUBECONFIG="$HOME/.kube/homelab"
     ```

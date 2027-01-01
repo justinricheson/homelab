@@ -1,14 +1,18 @@
 all:
   children:
     homelab:
+      # Zero-based positions in k0sctl.yaml spec.hosts. Avoid kubelet hostname overrides.
       children:
         raspberry_pi:
           hosts:
             pi1:
+              k0sctl_index: 0
             pi2:
+              k0sctl_index: 1
         beelink:
           hosts:
             bl1:
+              k0sctl_index: 2
     dns_servers:
       hosts:
         pi1:

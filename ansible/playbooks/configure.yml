@@ -5,10 +5,18 @@
   serial: 1
   any_errors_fatal: true
   pre_tasks:
+    - name: Require a single host for a live run
+      tags: always
+      ansible.builtin.assert:
+        that: ansible_check_mode or ansible_play_hosts_all | length == 1
+        fail_msg: Use --check to preview all hosts or --limit bl1 to apply to one.
+        quiet: true
+
     - name: Bootstrap Python prerequisites before Ansible modules
       become: true
       become_flags: -n
       ansible.builtin.raw: >-
+        test "$(hostname -s)" = {{ inventory_hostname | quote }} || exit 1;
         if ! command -v python3 >/dev/null 2>&1 ||
            ! python3 -c 'import apt' >/dev/null 2>&1; then
           apt-get update &&
@@ -20,13 +28,6 @@
       changed_when: "'ANSIBLE_BOOTSTRAP_CHANGED' in bootstrap_python.stdout"
       register: bootstrap_python
       when: not ansible_check_mode
-
-    - name: Require a single host for a live run
-      tags: always
-      ansible.builtin.assert:
-        that: ansible_check_mode or ansible_play_hosts_all | length == 1
-        fail_msg: Use --check to preview all hosts or --limit pi2 to apply to one.
-        quiet: true
 
   roles:
     - preflight

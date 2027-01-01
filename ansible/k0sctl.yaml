@@ -6,24 +6,32 @@ metadata:
 spec:
   k0s:
     version: v1.37.4+k0s.0
+    config:
+      apiVersion: k0s.k0sproject.io/v1beta1
+      kind: ClusterConfig
+      spec:
+        api:
+          sans:
+            - pi1.local # k0sctl adds the controller IP.
+          extraArgs:
+            encryption-provider-config: /etc/k0s/encryption-provider.yaml
+        telemetry:
+          enabled: false
   hosts:
-  - hostname: pi1
-    ssh:
+  - ssh: # pi1
       address: 10.10.100.1
       user: k0s
       port: 22
       keyPath: ~/.ssh/k0s_cluster.pub
     role: controller+worker
     noTaints: true # Don't prevent pods from scheduling here
-  - hostname: pi2
-    ssh:
+  - ssh: # pi2
       address: 10.10.100.2
       user: k0s
       port: 22
       keyPath: ~/.ssh/k0s_cluster.pub
     role: worker
-  - hostname: bl1
-    ssh:
+  - ssh: # bl1
       address: 10.10.100.3
       user: k0s
       port: 22

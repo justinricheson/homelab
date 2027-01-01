@@ -54,7 +54,9 @@ if [[ "$needs_secrets" == true ]]; then
   secrets_init
 fi
 
-"$CLUSTER_DIR/_cluster/scripts/tag-nodes.sh"
+# Label nodes for workloads with hardware requirements.
+kubectl label nodes bl1 intel-gpu=true
+kubectl label nodes pi2 zigbee-coordinator=true
 
 helm repo update
 

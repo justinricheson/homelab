@@ -13,7 +13,15 @@ export IP_GATEWAY IP_DNS IP_PROXY DOMAIN_HOME TIMEZONE
 export ANSIBLE_CONFIG="$PWD/ansible.cfg"
 
 # Secret-consuming plays opt in explicitly. Never export the full notes.
-if [[ "${1:-}" == --with-dns-secrets ]]; then
+if [[ "${1:-}" == --with-k0s-secrets ]]; then
+  shift
+  set +x
+  source ../common/secrets.sh
+  secrets_init
+  K0S_ENCRYPTION_KEY="$(secret_get kubernetes-encryption-key)"
+  secrets_clear
+  export K0S_ENCRYPTION_KEY
+elif [[ "${1:-}" == --with-dns-secrets ]]; then
   shift
   set +x
   source ../common/secrets.sh
