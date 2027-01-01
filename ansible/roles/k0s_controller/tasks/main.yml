@@ -1,9 +1,14 @@
 ---
+- name: Load the controller encryption key
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/keepass.yml"
+  vars:
+    credential_name: kubernetes-encryption-key
+    credential_fact: k0s_encryption_key
+
 - name: Require the existing 32-byte controller key
   ansible.builtin.assert:
-    that: lookup('ansible.builtin.env', 'K0S_ENCRYPTION_KEY') is match('^[ -~]{32}\Z')
+    that: hostvars['localhost'].k0s_encryption_key is match('^[ -~]{32}\Z')
     quiet: true
-    fail_msg: Unlock the existing kubernetes-encryption-key with --with-k0s-secrets.
   no_log: true
 
 - name: Check the provider path
@@ -56,16 +61,12 @@
     mode: '0755'
 
 - name: Install the provider only on first bootstrap
-  ansible.builtin.copy:
-    content: "{{ provider_config | to_nice_yaml(indent=2, sort_keys=false) }}"
-    dest: "{{ provider_path }}"
-    owner: kube-apiserver
-    group: root
-    mode: '0600'
-    force: false
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/write-credential.yml"
+  vars:
+    credential_content: "{{ provider_config | to_nice_yaml(indent=2, sort_keys=false) }}"
+    credential_path: "{{ provider_path }}"
+    credential_owner: kube-apiserver
   when: not provider_file.stat.exists and not ansible_check_mode
-  no_log: true
-  diff: false
 
 - name: Restrict provider access
   ansible.builtin.file:

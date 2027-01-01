@@ -1,0 +1,19 @@
+---
+- name: Require an interactive control node for KeePassXC
+  ansible.builtin.assert:
+    that: lookup('ansible.builtin.env', 'KEEPASS_TTY') | length > 0
+    fail_msg: Run ./ansible/install.sh from an interactive terminal to unlock KeePassXC.
+    quiet: true
+
+- name: Unlock KeePassXC once and keep the credential in memory across serial batches
+  ansible.builtin.set_fact:
+    "{{ credential_fact }}": "{{ lookup('ansible.builtin.pipe', command) | b64decode }}"
+    cacheable: false
+  vars:
+    command: "bash {{ (playbook_dir ~ '/tasks/keepass.sh') | quote }} {{ credential_name | quote }}"
+  delegate_to: localhost
+  delegate_facts: true
+  become: false
+  run_once: true
+  when: hostvars['localhost'][credential_fact] is not defined
+  no_log: true

@@ -9,5 +9,5 @@ provider_config:
         - secretbox:
             keys:
               - name: homelab-key-1
-                secret: "{{ lookup('ansible.builtin.env', 'K0S_ENCRYPTION_KEY') | b64encode }}"
+                secret: "{{ hostvars['localhost'].k0s_encryption_key | b64encode }}"
         - identity: {}

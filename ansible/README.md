@@ -12,7 +12,7 @@ Run commands from the repository root on the control node.
 
 ## Before running workflows
 
-1. Load the `k0s_cluster` key into the KeePassXC SSH agent.
+1. Load the `k0s_cluster` key into the KeePassXC SSH agent. Run playbooks from an interactive terminal and unlock KeePassXC when prompted.
 2. Install the pinned Ansible environment:
 
    ```bash
