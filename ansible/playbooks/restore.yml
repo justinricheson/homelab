@@ -1,0 +1,5 @@
+---
+- name: Restore k0s onto fresh hosts
+  ansible.builtin.import_playbook: bootstrap.yml
+  vars:
+    restoring: true

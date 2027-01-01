@@ -4,6 +4,7 @@
 
 - Write concise, ordered steps for setup, maintenance, verification and recovery. Omit symptom-specific troubleshooting advice.
 - Document what the operator needs to do, decide or verify. Keep behavior summaries generic. Link to code instead of listing automated tasks, checks or defaults.
+- Keep each Markdown prose paragraph, including list-item prose, on a single source line. Do not soft-wrap prose; preserve structural formatting in code blocks, tables and other Markdown syntax.
 
 ## Kubernetes upgrades (`k0s-cluster`)
 
@@ -12,11 +13,11 @@
 - Prefer official project documentation, release notes, and registries when checking versions or breaking changes. Preserve the existing comment that explains how to find newer versions when editing a version pin.
 - Pin an image separately when the chart default is floating or does not select the intended application version. Avoid redundant image pins when a pinned chart selects an exact `appVersion` by default.
 - If the deployed component already matches the latest suitable version, verify its pod is healthy and report that no deployment is needed.
-- Preserve each component's prep/post steps and local templates. In particular, keep the Frigate `prep/files/webpush.py` JRICHESON patch when refreshing the upstream file; make the patch minimal and comment out the original lines in the established style.
+- Preserve each component's prep/post steps and local templates.
 
 ## Persistent workloads and rollouts
 
-- Before a major upgrade that migrates persistent application data, check the PVC is bound and its Longhorn volume is healthy with a recent completed backup. Frigate's config/media volumes are intentionally ephemeral in this cluster and do not need backups.
+- Before a major upgrade that migrates persistent application data, check the PVC is bound and its Longhorn volume is healthy with a recent completed backup.
 - For a single-replica workload using a ReadWriteOnce PVC, avoid a rolling update that requires the old and new pods to overlap. Use `Recreate` or a valid zero-surge/one-unavailable strategy so the old pod releases the volume first. Keep this strategy in the component's values so later upgrades work too.
 - Do not create ad hoc backups or backup jobs as part of an upgrade unless the user asks.
 

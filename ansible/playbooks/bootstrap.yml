@@ -1,0 +1,69 @@
+---
+- name: Install k0s or join fresh nodes
+  hosts: homelab
+  gather_facts: false
+  any_errors_fatal: true
+  vars:
+    config: "{{ inventory_dir }}/k0sctl.yaml"
+  pre_tasks:
+    - name: Require the entire inventory for a cluster-wide apply
+      ansible.builtin.assert:
+        that:
+          - ansible_play_hosts_all | sort == groups.homelab | sort
+          - not ansible_limit | default('')
+          - restore_from is not defined or restoring | default(false)
+        quiet: true
+        fail_msg: Run without --limit. Use restore.yml for recovery.
+
+    - name: Validate recovery inputs before preparing any host
+      when: restoring | default(false)
+      block:
+        - name: Require the original API address and an absolute backup path
+          ansible.builtin.assert:
+            that:
+              - restore_from | default('') is match('^/')
+              - original_api_ip | default('') == (k0sctl_config.spec.hosts | selectattr('role', 'in', ['controller', 'controller+worker']) | first).ssh.address
+            quiet: true
+          run_once: true
+
+        - name: Verify the selected backup is a readable archive
+          ansible.builtin.command:
+            argv: [tar, -tzf, "{{ restore_from }}"]
+          delegate_to: localhost
+          run_once: true
+          check_mode: false
+          changed_when: false
+          no_log: true
+
+        - name: Refuse to restore over existing k0s state
+          ansible.builtin.stat:
+            path: /var/lib/k0s
+          become: true
+          register: k0s_state
+          failed_when: k0s_state.stat.exists
+
+  roles:
+    - preflight
+    - role: k0s_controller
+      become: true
+      when: k0sctl_host.role in ['controller', 'controller+worker']
+
+  tasks:
+    - name: Apply the complete inventory from the control node
+      ansible.builtin.command:
+        argv: >-
+          {{ ['k0sctl', 'apply', '--config', config]
+             + (['--restore-from', restore_from] if restoring | default(false) else [])
+             + (['--dry-run'] if ansible_check_mode else []) }}
+      delegate_to: localhost
+      run_once: true
+      check_mode: false
+      changed_when: not ansible_check_mode
+      register: result
+      when: not (ansible_check_mode and restoring | default(false))
+
+    - name: Show the cluster preview
+      ansible.builtin.debug:
+        msg: "{{ (result.stdout_lines + result.stderr_lines) | select('match', '^dry-run:') | list }}"
+      run_once: true
+      when: ansible_check_mode and result is not skipped

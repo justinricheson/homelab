@@ -1,0 +1,28 @@
+---
+- name: Set the backup path
+  ansible.builtin.set_fact:
+    backup_path: "{{ cluster_dir }}/k0s_backup_{{ now(fmt='%Y%m%d-%H%M%S') }}.tar.gz"
+
+- name: Save a private k0s backup
+  ansible.builtin.shell: |
+    umask 077
+    test ! -e "$BACKUP" && test ! -L "$BACKUP" || exit 1
+    exec k0sctl backup --config "$CONFIG" --output "$BACKUP"
+  environment:
+    CONFIG: "{{ config }}"
+    BACKUP: "{{ backup_path }}"
+  changed_when: true
+
+- name: Require a nonempty private backup
+  ansible.builtin.stat:
+    path: "{{ backup_path }}"
+    get_checksum: false
+    get_mime: false
+  register: backup
+  failed_when: >-
+    not backup.stat.isreg | default(false) or
+    backup.stat.size == 0 or backup.stat.mode != '0600'
+
+- name: Report the backup location
+  ansible.builtin.debug:
+    var: backup_path

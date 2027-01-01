@@ -1,0 +1,12 @@
+---
+- name: Back up k0s from the control node
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    cluster_dir: "{{ playbook_dir | dirname }}"
+    config: "{{ cluster_dir }}/k0sctl.yaml"
+  tasks:
+    - name: Back up the cluster
+      ansible.builtin.import_tasks: tasks/backup.yml
+      when: not ansible_check_mode
