@@ -1,5 +1,6 @@
 ---
 - name: Verify DNSSEC answers over UDP and TCP
+  tags: [online]
   ansible.builtin.command:
     argv: [dig, "@{{ hostvars[inventory_hostname].ansible_host }}", cloudflare.com., A, "{{ item }}", +dnssec, +noall, +comments, +time=4, +tries=1]
   loop: ['+notcp', '+tcp']
@@ -12,6 +13,7 @@
     ' ad;' in dnssec_query.stdout and 'ANSWER: 0,' not in dnssec_query.stdout
 
 - name: Verify authoritative home addresses directly
+  tags: [local]
   vars:
     label: "{{ 'wildcard-check' if item.key == '*' else item.key }}"
     fqdn: "{{ home_domain if label == '@' else label ~ '.' ~ home_domain }}"
@@ -26,6 +28,7 @@
     home_query.stdout_lines[-1].split() != [fqdn ~ '.', dns_home_ttl | string, 'IN', 'A', item.value]
 
 - name: Verify the HaGeZi policy returns NXDOMAIN
+  tags: [local]
   ansible.builtin.command:
     argv: [dig, "@{{ hostvars[inventory_hostname].ansible_host }}", googlesyndication.com., A, +noall, +comments]
   register: blocked

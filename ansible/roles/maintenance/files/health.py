@@ -20,16 +20,17 @@ def ready(item):
                for c in item["status"].get("conditions", []))
 
 
-def check_dns():
-    for name, expected in [(f"dns.{os.environ['DOMAIN_HOME']}", os.environ["IP_PROXY"]),
-                           ("example.org", None)]:
-        answers = run("dig", "@" + os.environ["IP_DNS"], name, "A",
+def check_dns(server, *, native=False):
+    for name, expected in [(f"dns.{os.environ['DOMAIN_HOME']}.", os.environ["IP_PROXY"]),
+                           ("example.org.", None)]:
+        transport = "+tcp" if native and not expected else "+notcp"
+        answers = run("dig", "@" + server, name, "A", transport,
                       "+short", "+tries=1", "+time=4").splitlines()
         require(expected in answers if expected else any(a[:1].isdigit() for a in answers),
-                f"DNS failed for {name}")
+                f"{server}: DNS failed for {name}")
 
 
-def check_cluster(context, phase, host, boot, inventory):
+def check_cluster(context, phase, host, boot, inventory, resolvers):
     def kubectl(*args):
         return run("kubectl", "--context", context, "--request-timeout=15s", *args)
 
@@ -45,6 +46,12 @@ def check_cluster(context, phase, host, boot, inventory):
         cordoned = name == host and phase in ("drained", "returning")
         require(node["spec"].get("unschedulable", False) == cordoned, f"{name}: unexpected cordon")
     require(nodes[host]["status"]["nodeInfo"]["bootID"] == boot, f"{host}: boot ID mismatch")
+    # Use the full inventory even when maintenance is limited to a single Pi.
+    require(len(set(resolvers)) == 2, "Expected two independent DNS resolvers")
+    for resolver in resolvers:
+        if phase in ("before", "drained") and resolver == host:
+            continue
+        check_dns(inventory[resolver], native=True)
     if phase == "returning":
         return
     if phase == "before":
@@ -52,7 +59,7 @@ def check_cluster(context, phase, host, boot, inventory):
             spec = orphan["spec"]
             if spec["nodeID"] == host and spec["orphanType"] in ("engine-instance", "replica-instance"):
                 sys.exit(f"{host}: Longhorn {spec['orphanType']} awaiting cleanup: {orphan['metadata']['name']}")
-    check_dns()
+    check_dns(os.environ["IP_DNS"])
     if phase == "drained":
         return
 
@@ -76,5 +83,5 @@ def check_cluster(context, phase, host, boot, inventory):
 
 
 if __name__ == "__main__":
-    context, phase, host, boot, inventory = sys.argv[1:]
-    check_cluster(context, phase, host, boot, json.loads(inventory))
+    context, phase, host, boot, inventory, resolvers = sys.argv[1:]
+    check_cluster(context, phase, host, boot, json.loads(inventory), json.loads(resolvers))

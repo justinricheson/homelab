@@ -15,3 +15,13 @@
    ```
 
 5. Confirm both hosts finished without failures. Repeat the preview and verify `changed=0`.
+
+## Verify DNS
+
+Run from the control node. Use `--limit` to test one resolver or `--tags local` when internet access is unavailable.
+
+```bash
+./ansible/install.sh playbooks/dns-verify.yml
+./ansible/install.sh playbooks/dns-verify.yml --limit pi2
+./ansible/install.sh playbooks/dns-verify.yml --tags local
+```

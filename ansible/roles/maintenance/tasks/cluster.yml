@@ -10,6 +10,7 @@
       - "{{ inventory_hostname }}"
       - "{{ host_health.stdout_lines[0] }}"
       - "{{ dict(nodes | zip(nodes | map('extract', hostvars, 'ansible_host'))) | to_json }}"
+      - "{{ groups['dns_servers'] | to_json }}"
   vars:
     nodes: "{{ groups['homelab'] }}"
   register: cluster_health

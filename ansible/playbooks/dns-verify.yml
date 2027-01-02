@@ -1,0 +1,11 @@
+---
+- name: Query native resolvers directly from the control node
+  hosts: dns_servers
+  gather_facts: false
+  tasks:
+    - name: Check DNS without applying configuration
+      ansible.builtin.import_role:
+        name: unbound
+        tasks_from: verify
+      delegate_to: localhost
+      check_mode: false
