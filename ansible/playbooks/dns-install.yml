@@ -1,0 +1,4 @@
+---
+- ansible.builtin.import_playbook: dns.yml
+- ansible.builtin.import_playbook: dns-config.yml
+- ansible.builtin.import_playbook: dns-cluster.yml

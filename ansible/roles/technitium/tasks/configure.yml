@@ -10,6 +10,10 @@
 
 - name: Compare and apply native DNS configuration over loopback
   technitium_config:
+    domain: "{{ dns_cluster_domain }}"
+    members: "{{ dns_members }}"
+    node: "{{ inventory_hostname }}"
+    primary: "{{ dns_primary }}"
     password: "{{ hostvars['localhost'].dns_bootstrap_password }}"
     settings: "{{ dns_settings }}"
     app: "{{ dns_query_logs }}"
@@ -25,3 +29,7 @@
     msg:
       changes: "{{ dns_result.changes }}"
       unmanaged: "{{ dns_result.unmanaged }}"
+
+- name: Verify the configured primary zone
+  ansible.builtin.import_tasks: verify-home.yml
+  when: not ansible_check_mode and inventory_hostname == dns_primary

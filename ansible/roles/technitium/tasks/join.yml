@@ -1,0 +1,45 @@
+---
+# Forward pi2 loopback through a private control-node socket to pi1 loopback.
+# The join must advertise the real primary IP for subsequent catalog transfers.
+- name: Allocate a private SSH socket directory
+  delegate_to: localhost
+  ansible.builtin.tempfile:
+    state: directory
+  register: tunnel
+
+- name: Restrict bootstrap traffic to authenticated SSH connections
+  vars:
+    ssh_options: >-
+      -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes
+      -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=2
+      -i {{ hostvars[item].ansible_ssh_private_key_file | quote }}
+      -p {{ hostvars[item].ansible_port }}
+    destination: "{{ hostvars[item].ansible_user }}@{{ dns_members[item] }}"
+    socket: "{{ tunnel.path }}/api"
+  block:
+    - name: Connect the two loopback HTTPS endpoints
+      delegate_to: localhost
+      ansible.builtin.command: >-
+        ssh -fNM -S {{ tunnel.path }}/{{ item }} {{ ssh_options }}
+        {{ '-L ' ~ socket ~ ':127.0.0.1:53443' if item == dns_primary else '-R 127.0.0.1:45343:' ~ socket }}
+        {{ destination }}
+      loop: ["{{ dns_primary }}", "{{ dns_secondary }}"]
+
+    - name: Join pi2 using the protected bootstrap channel
+      become: true
+      technitium_config:
+        operation: join
+        primary_pin: "{{ hostvars[dns_primary].heartbeat_pin }}"
+  always:
+    - name: Close bootstrap connections
+      delegate_to: localhost
+      ansible.builtin.command: ssh -S {{ tunnel.path }}/{{ item }} -O exit {{ destination }}
+      loop: ["{{ dns_secondary }}", "{{ dns_primary }}"]
+      register: close_tunnel
+      failed_when: close_tunnel.rc != 0 and 'No such file' not in close_tunnel.stderr
+
+    - name: Remove private SSH socket directory
+      delegate_to: localhost
+      ansible.builtin.file:
+        path: "{{ tunnel.path }}"
+        state: absent

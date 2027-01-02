@@ -1,17 +1,15 @@
-"""Manage standalone Technitium 15 resolvers through their loopback API."""
+"""Manage Technitium 15 resolvers through their loopback API."""
 
 import hashlib
 import ipaddress
 import json
 import secrets
+import subprocess
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from ansible.module_utils.basic import AnsibleModule
-
-
-class ConfigError(Exception):
-    pass
+from ansible.module_utils.technitium_cluster import ConfigError, cluster, membership
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -106,11 +104,17 @@ def zone_plan(client, zone, addresses, ttl):
 
 def plan(client, params):
     current = client.call("settings/get")
+    listeners = ["127.0.0.1"]
+    secondary = False
     if current["clusterInitialized"]:
-        raise ConfigError("Refusing standalone configuration on a clustered resolver")
-    if current["webServiceLocalAddresses"] != ["127.0.0.1"]:
-        raise ConfigError("Expected loopback-only management")
-    changes = {k: v for k, v in params["settings"].items() if current[k] != v}
+        nodes = membership(client, params)
+        if nodes.keys() != params["members"].keys():
+            raise ConfigError("Incomplete membership; verify the cluster before configuring DNS")
+        listeners.append(params["members"][params["node"]])
+        secondary = params["node"] != params["primary"]
+    if current["webServiceLocalAddresses"] != listeners:
+        raise ConfigError("Unexpected management listeners")
+    changes = {k: v for k, v in params["settings"].items() if not secondary and current[k] != v}
     # Technitium parses the protocol only with forwarders and otherwise defaults to UDP.
     if "forwarders" in changes or "forwarderProtocol" in changes:
         for key in ("forwarders", "forwarderProtocol"):
@@ -161,22 +165,32 @@ def reconcile(client, params, check):
 def main():
     module = AnsibleModule(argument_spec=dict(
         password=dict(required=True, no_log=True),
-        settings=dict(type="dict", required=True),
-        app=dict(type="dict", required=True),
+        operation=dict(default="configure", choices=["configure", "inspect", "listen", "init", "join", "connected", "catalog", "verify"]),
+        domain=dict(required=True),
+        members=dict(type="dict", required=True),
+        node=dict(required=True),
+        primary=dict(required=True),
+        primary_pin=dict(),
+        settings=dict(type="dict"),
+        app=dict(type="dict"),
         zone=dict(type="str"),
-        addresses=dict(type="dict", required=True),
-        ttl=dict(type="int", required=True),
-    ), supports_check_mode=True)
+        addresses=dict(type="dict"),
+        ttl=dict(type="int"),
+    ), supports_check_mode=True, required_if=[
+        ("operation", "configure", ["settings", "app", "addresses", "ttl"]),
+        ("operation", "join", ["primary_pin"]),
+    ])
     client = Client()
     try:
         client.token = client.call("user/login", {"user": "admin", "pass": module.params["password"]})["token"]
         try:
-            result = reconcile(client, module.params, module.check_mode)
+            action = reconcile if module.params["operation"] == "configure" else cluster
+            result = action(client, module.params, module.check_mode)
         finally:
             client.call("user/logout")
     except ConfigError as exc:
         module.fail_json(msg=str(exc))
-    except (OSError, ValueError, TypeError, KeyError) as exc:
+    except (OSError, ValueError, TypeError, KeyError, StopIteration, subprocess.SubprocessError) as exc:
         module.fail_json(msg=f"Unexpected Technitium response or download failure: {type(exc).__name__}")
     module.exit_json(**result)
 

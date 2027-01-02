@@ -1,0 +1,15 @@
+---
+- name: Verify authoritative home addresses directly
+  delegate_to: localhost
+  vars:
+    label: "{{ 'wildcard-check' if item.key == '*' else item.key }}"
+    fqdn: "{{ home_domain if label == '@' else label ~ '.' ~ home_domain }}"
+  ansible.builtin.command:
+    argv: [dig, "@{{ ansible_host }}", "{{ fqdn }}", A, +norecurse, +noall, +comments, +answer]
+  loop: "{{ dns_home_addresses | dict2items }}"
+  register: home_query
+  changed_when: false
+  failed_when: >-
+    home_query.rc != 0 or 'status: NOERROR' not in home_query.stdout or
+    'flags: qr aa' not in home_query.stdout or 'ANSWER: 1,' not in home_query.stdout or
+    home_query.stdout_lines[-1].split() != [fqdn ~ '.', dns_home_ttl | string, 'IN', 'A', item.value]

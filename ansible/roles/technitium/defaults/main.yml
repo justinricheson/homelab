@@ -10,6 +10,11 @@ dns_state: /var/lib/technitium
 dns_server_dir: "{{ dns_root }}/server/{{ dns_version }}"
 dns_runtime_dir: "{{ dns_root }}/dotnet/{{ dns_runtime_version }}"
 dns_primary: pi1
+dns_secondary: pi2
+dns_cluster_domain: "dns-cluster.{{ home_domain }}"
+dns_members:
+  pi1: "{{ hostvars['pi1'].ansible_host }}"
+  pi2: "{{ hostvars['pi2'].ansible_host }}"
 dns_lan: "{{ ansible_facts[wired_interface].ipv4.network }}/{{ ansible_facts[wired_interface].ipv4.prefix }}"
 dns_forwarders:
   - https://cloudflare-dns.com/dns-query (1.1.1.1)

@@ -1,0 +1,13 @@
+---
+- name: Form and verify the Technitium cluster
+  hosts: dns_servers
+  gather_facts: false
+  strategy: linear
+  any_errors_fatal: true
+  roles:
+    - preflight
+  tasks:
+    - name: Manage membership across both resolvers
+      ansible.builtin.include_role:
+        name: technitium
+        tasks_from: cluster
