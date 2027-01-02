@@ -1,0 +1,31 @@
+server:
+    interface: 127.0.0.1
+    interface: {{ ansible_host }}
+    ip-freebind: yes
+    access-control: 127.0.0.0/8 allow
+    access-control: {{ dns_lan }} allow
+    access-control: 0.0.0.0/0 refuse
+    module-config: "respip validator iterator"
+    tls-cert-bundle: "/etc/ssl/certs/ca-certificates.crt"
+
+auth-zone:
+    name: "{{ home_domain }}."
+    zonefile: "/etc/unbound/home.zone"
+    for-downstream: yes
+    for-upstream: no
+
+forward-zone:
+    name: "."
+    forward-tls-upstream: yes
+    forward-first: no
+{% for forwarder in dns_forwarders %}
+    forward-addr: {{ forwarder }}
+{% endfor %}
+
+{% for name, url in dns_blocklists.items() %}
+rpz:
+    name: "{{ name }}.rpz."
+    zonefile: "/var/lib/unbound/{{ name }}.rpz"
+    url: "{{ url }}"
+    rpz-action-override: nxdomain
+{% endfor %}

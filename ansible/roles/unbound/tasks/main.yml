@@ -1,0 +1,88 @@
+---
+- name: Verify the resolver network
+  ansible.builtin.import_tasks: network.yml
+
+- name: Install the Debian resolver without starting it on port 53
+  ansible.builtin.apt:
+    name: [unbound, dns-root-data, ca-certificates]
+    state: present
+    policy_rc_d: 101
+    auto_install_module_deps: false
+    fail_on_autoremove: true
+  register: packages
+
+- name: Configure the installed resolver
+  when: not ansible_check_mode or not packages.changed
+  block:
+    - name: Seed the Debian DNSSEC trust anchor before the first service start
+      ansible.builtin.copy:
+        src: /usr/share/dns/root.key
+        remote_src: true
+        dest: /var/lib/unbound/root.key
+        force: false
+        owner: unbound
+        group: unbound
+        mode: '0644'
+
+    - name: Check for locally cached policy zones
+      ansible.builtin.stat:
+        path: "/var/lib/unbound/{{ item }}.rpz"
+        get_checksum: false
+        get_mime: false
+      loop: "{{ dns_blocklists.keys() | list }}"
+      register: policies
+
+    - name: Seed missing policies and let Unbound refresh them using their SOA timers
+      ansible.builtin.get_url:
+        url: "{{ dns_blocklists[item.item] }}"
+        dest: "/var/lib/unbound/{{ item.item }}.rpz"
+        owner: unbound
+        group: unbound
+        mode: '0644'
+        timeout: 60
+      loop: "{{ policies.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: not item.stat.exists or item.stat.size == 0
+      register: seeded
+
+    - name: Write the home zone
+      ansible.builtin.template:
+        src: home.zone.j2
+        dest: /etc/unbound/home.zone
+        mode: '0644'
+      register: zone
+
+    - name: Configure Unbound alongside the Debian DNSSEC defaults
+      ansible.builtin.template:
+        src: homelab.conf.j2
+        dest: /etc/unbound/unbound.conf.d/homelab.conf
+        mode: '0644'
+        validate: /usr/sbin/unbound-checkconf %s
+      register: config
+
+    - name: Validate the complete configuration before changing listeners
+      ansible.builtin.command: /usr/sbin/unbound-checkconf
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Require the Debian DNSSEC anchor
+      ansible.builtin.command: /usr/sbin/unbound-checkconf -o auto-trust-anchor-file
+      changed_when: false
+      register: anchor
+      failed_when: anchor.rc != 0 or '/var/lib/unbound/root.key' not in anchor.stdout
+      when: not ansible_check_mode
+
+- name: Activate and verify DNS before continuing to the next Pi
+  when: not ansible_check_mode
+  block:
+    - name: Enable Unbound and restart only for changes
+      ansible.builtin.systemd_service:
+        name: unbound
+        enabled: true
+        state: "{{ 'restarted' if packages.changed or config.changed or zone.changed or seeded.changed else 'started' }}"
+
+    - name: Check DNS from the control node
+      ansible.builtin.import_tasks: verify.yml
+      delegate_to: localhost
+      become: false

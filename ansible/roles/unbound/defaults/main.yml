@@ -1,0 +1,16 @@
+---
+dns_lan: "{{ ansible_facts[wired_interface].ipv4.network }}/{{ ansible_facts[wired_interface].ipv4.prefix }}"
+dns_forwarders:
+  - 1.1.1.1@853#cloudflare-dns.com
+  - 1.0.0.1@853#cloudflare-dns.com
+dns_blocklists:
+  multi: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/rpz/multi.txt
+  tif.medium: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/rpz/tif.medium.txt
+dns_home_ttl: 3600
+dns_home_addresses:
+  '@': "{{ lookup('env', 'IP_PROXY', default=undef()) }}"
+  '*': "{{ lookup('env', 'IP_PROXY', default=undef()) }}"
+  mqtt: "{{ lookup('env', 'IP_MQTT', default=undef()) }}"
+  sync: "{{ lookup('env', 'IP_SYNCTHING', default=undef()) }}"
+  pi1: "{{ hostvars['pi1'].ansible_host }}"
+  pi2: "{{ hostvars['pi2'].ansible_host }}"

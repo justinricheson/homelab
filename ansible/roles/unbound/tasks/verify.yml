@@ -1,0 +1,34 @@
+---
+- name: Verify DNSSEC answers over UDP and TCP
+  ansible.builtin.command:
+    argv: [dig, "@{{ hostvars[inventory_hostname].ansible_host }}", cloudflare.com., A, "{{ item }}", +dnssec, +noall, +comments, +time=4, +tries=1]
+  loop: ['+notcp', '+tcp']
+  register: dnssec_query
+  changed_when: false
+  retries: 6
+  delay: 3
+  until: >-
+    dnssec_query.rc == 0 and 'status: NOERROR' in dnssec_query.stdout and
+    ' ad;' in dnssec_query.stdout and 'ANSWER: 0,' not in dnssec_query.stdout
+
+- name: Verify authoritative home addresses directly
+  vars:
+    label: "{{ 'wildcard-check' if item.key == '*' else item.key }}"
+    fqdn: "{{ home_domain if label == '@' else label ~ '.' ~ home_domain }}"
+  ansible.builtin.command:
+    argv: [dig, "@{{ hostvars[inventory_hostname].ansible_host }}", "{{ fqdn }}.", A, +norecurse, +noall, +comments, +answer]
+  loop: "{{ dns_home_addresses | dict2items }}"
+  register: home_query
+  changed_when: false
+  failed_when: >-
+    home_query.rc != 0 or 'status: NOERROR' not in home_query.stdout or
+    'flags: qr aa' not in home_query.stdout or 'ANSWER: 1,' not in home_query.stdout or
+    home_query.stdout_lines[-1].split() != [fqdn ~ '.', dns_home_ttl | string, 'IN', 'A', item.value]
+
+- name: Verify the HaGeZi policy returns NXDOMAIN
+  ansible.builtin.command:
+    argv: [dig, "@{{ hostvars[inventory_hostname].ansible_host }}", googlesyndication.com., A, +noall, +comments]
+  register: blocked
+  changed_when: false
+  failed_when: >-
+    blocked.rc != 0 or 'status: NXDOMAIN' not in blocked.stdout

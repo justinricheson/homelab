@@ -1,0 +1,8 @@
+$ORIGIN {{ home_domain }}.
+$TTL {{ dns_home_ttl }}
+@ IN SOA pi1.{{ home_domain }}. hostmaster.{{ home_domain }}. ( 1 3600 600 604800 300 )
+@ IN NS pi1.{{ home_domain }}.
+@ IN NS pi2.{{ home_domain }}.
+{% for label, address in dns_home_addresses.items() %}
+{{ label }} IN A {{ address }}
+{% endfor %}

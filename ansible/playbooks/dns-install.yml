@@ -1,4 +1,11 @@
 ---
-- ansible.builtin.import_playbook: dns.yml
-- ansible.builtin.import_playbook: dns-config.yml
-- ansible.builtin.import_playbook: dns-cluster.yml
+- name: Configure and verify one Unbound resolver at a time
+  hosts: dns_servers
+  gather_facts: false
+  order: reverse_sorted
+  serial: 1
+  any_errors_fatal: true
+  roles:
+    - preflight
+    - role: unbound
+      become: true
