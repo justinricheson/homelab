@@ -13,8 +13,6 @@ home_domain: "{{ lookup('ansible.builtin.env', 'DOMAIN_HOME', default=undef()) }
 lan_gateway: "{{ lookup('ansible.builtin.env', 'IP_GATEWAY', default=undef()) }}"
 host_timezone: "{{ lookup('ansible.builtin.env', 'TIMEZONE', default=undef()) }}"
 
-# Existing bootstrap resolver. Change only after native DNS is verified.
-bootstrap_dns: 1.1.1.1
 journal_retention: 30day
 journal_disk_limit: 512M
 journal_ram_limit: 128M

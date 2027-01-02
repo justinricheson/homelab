@@ -3,7 +3,7 @@ server:
     interface: {{ ansible_host }}
     ip-freebind: yes
     access-control: 127.0.0.0/8 allow
-    access-control: {{ dns_lan }} allow
+    access-control: {{ dns_client_network }} allow
     access-control: 0.0.0.0/0 refuse
     module-config: "respip validator iterator"
     tls-cert-bundle: "/etc/ssl/certs/ca-certificates.crt"

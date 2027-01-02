@@ -1,5 +1,5 @@
 ---
-dns_lan: "{{ ansible_facts[wired_interface].ipv4.network }}/{{ ansible_facts[wired_interface].ipv4.prefix }}"
+dns_client_network: 10.0.0.0/8
 dns_forwarders:
   - 1.1.1.1@853#cloudflare-dns.com
   - 1.0.0.1@853#cloudflare-dns.com

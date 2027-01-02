@@ -14,14 +14,20 @@
     line: DHCP=ipv4
   register: network_config
 
-- name: Keep the bootstrap resolver alongside DHCP DNS
+- name: Use DHCP DNS without static or public fallback resolvers
   ansible.builtin.lineinfile:
     path: /etc/systemd/resolved.conf
     regexp: '^{{ item }}='
     insertafter: '^\[Resolve\]$'
-    line: "{{ item }}={{ bootstrap_dns }}"
+    line: "{{ item }}="
   loop: [DNS, FallbackDNS]
   register: resolved_config
+
+- name: Activate DHCP DNS
+  ansible.builtin.systemd_service:
+    name: systemd-resolved
+    state: restarted
+  when: resolved_config.changed and not ansible_check_mode
 
 - name: Remove quiet boot without discarding other kernel options
   ansible.builtin.replace:
@@ -39,5 +45,5 @@
   ansible.builtin.set_fact:
     pending_changes: >-
       {{ pending_changes | default([])
-         + (['wired network'] if network_config.changed or resolved_config.changed else [])
+         + (['wired network'] if network_config.changed else [])
          + (['GRUB'] if grub_config.changed else []) }}
